@@ -14,12 +14,14 @@
             </a>
 
             <div class="d-flex align-items-center mr-auto header-right-icons header-search-icon">
-                <!-- App Switcher to Operations Admin -->
-                <a href="{{ route('admin.home') }}" class="btn btn-sm btn-outline-primary mx-1 mx-sm-2 d-inline-flex align-items-center font-weight-bold" style="border-radius: 6px; padding: 5px 12px;">
-                    <i class="fe fe-arrow-right ml-1"></i>
-                    <span class="d-none d-sm-inline">العودة لإدارة العمليات</span>
-                    <span class="d-inline d-sm-none">العمليات</span>
-                </a>
+                @if(admin()->user()?->canAccessAdminPanel())
+                    <!-- App Switcher to Operations Admin -->
+                    <a href="{{ route('admin.home') }}" class="btn btn-sm btn-outline-primary mx-1 mx-sm-2 d-inline-flex align-items-center font-weight-bold" style="border-radius: 6px; padding: 5px 12px;">
+                        <i class="fe fe-arrow-right ml-1"></i>
+                        <span class="d-none d-sm-inline">العودة لإدارة العمليات</span>
+                        <span class="d-inline d-sm-none">العمليات</span>
+                    </a>
+                @endif
 
                 <div class="dropdown d-none d-lg-flex">
                     <a class="nav-link icon full-screen-link nav-link-bg">

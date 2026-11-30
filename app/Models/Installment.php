@@ -7,6 +7,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Installment extends Model
 {
@@ -39,5 +40,10 @@ class Installment extends Model
     public function contractTracker(): BelongsTo
     {
         return $this->belongsTo(ContractTracker::class);
+    }
+
+    public function scheduledItem(): HasOne
+    {
+        return $this->hasOne(ScheduledItem::class);
     }
 }

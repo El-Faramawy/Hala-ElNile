@@ -37,6 +37,8 @@ class UpdateAdminRequest extends FormRequest
             ],
             'monthly_salary' => ['nullable', 'numeric', 'min:0'],
             'salary_currency' => ['nullable', 'in:EGP,EUR'],
+            'role_id' => ['nullable', 'exists:roles,id'],
+            'is_active' => ['nullable', 'boolean'],
             'password' => ['nullable', 'string', 'min:6'],
         ];
     }

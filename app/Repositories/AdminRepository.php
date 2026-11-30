@@ -23,6 +23,7 @@ class AdminRepository
     public function getDataTableQuery(int $currentAdminId): Builder
     {
         return $this->model->newQuery()
+            ->with('role')
             ->where('id', '!=', $currentAdminId)
             ->latest('id');
     }

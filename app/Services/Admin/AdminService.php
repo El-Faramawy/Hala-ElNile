@@ -6,6 +6,7 @@ namespace App\Services\Admin;
 
 use App\Models\Admin;
 use App\Repositories\AdminRepository;
+use App\Repositories\RoleRepository;
 use App\Repositories\ScheduledItemRepository;
 use DomainException;
 use Illuminate\Http\JsonResponse;
@@ -16,8 +17,16 @@ class AdminService
 {
     public function __construct(
         protected AdminRepository $repository,
-        protected ScheduledItemRepository $scheduledItemRepository
+        protected ScheduledItemRepository $scheduledItemRepository,
+        protected RoleRepository $roleRepository
     ) {}
+
+    public function getFormDependencies(): array
+    {
+        return [
+            'roles' => $this->roleRepository->getActiveRoles(),
+        ];
+    }
 
     public function getDataTable(): JsonResponse
     {
@@ -35,6 +44,16 @@ class AdminService
 
                 return '<span class="badge badge-light border text-primary font-weight-bold px-2 py-1">'.number_format($salary, 2).' '.$symbol.'</span>';
             })
+            ->addColumn('role_badge', function (Admin $admin): string {
+                if ($admin->role === null) {
+                    return '<span class="badge bg-danger">مدير عام</span>';
+                }
+
+                $color = $admin->role->is_super_admin ? 'bg-danger' : 'bg-primary';
+
+                return '<span class="badge '.$color.'">'.e($admin->role->name).'</span>';
+            })
+            ->addColumn('status_badge', fn (Admin $admin): string => tableStatus((bool) $admin->is_active))
             ->addColumn('action', fn (Admin $admin): string => tableAction($admin->id, true, true))
             ->addColumn('checkbox', fn (Admin $admin): string => tableCheckbox($admin->id))
             ->escapeColumns([])

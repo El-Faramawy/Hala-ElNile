@@ -24,6 +24,8 @@ class StoreAdminRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:20', 'unique:admins,phone'],
             'monthly_salary' => ['nullable', 'numeric', 'min:0'],
             'salary_currency' => ['nullable', 'in:EGP,EUR'],
+            'role_id' => ['nullable', 'exists:roles,id'],
+            'is_active' => ['nullable', 'boolean'],
             'password' => ['required', 'string', 'min:6'],
         ];
     }

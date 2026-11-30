@@ -32,7 +32,6 @@ class ContractTracker extends Model
         'status_text',
         'issue_date',
         'embassy_appointment',
-        'flight_details',
         'notes',
         'stage_history',
         'is_active',
@@ -73,5 +72,10 @@ class ContractTracker extends Model
     public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class);
+    }
+
+    public function scheduledItems(): HasMany
+    {
+        return $this->hasMany(ScheduledItem::class);
     }
 }

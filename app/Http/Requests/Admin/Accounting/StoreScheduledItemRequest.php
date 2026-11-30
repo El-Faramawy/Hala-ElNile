@@ -28,6 +28,7 @@ class StoreScheduledItemRequest extends FormRequest
             'treasury_id' => ['nullable', 'exists:treasuries,id'],
             'expense_type_id' => ['nullable', 'exists:expense_types,id'],
             'supplier_id' => ['nullable', 'exists:suppliers,id'],
+            'admin_id' => ['nullable', 'exists:admins,id'],
             'notes' => ['nullable', 'string'],
             'is_active' => ['required', 'boolean'],
         ];

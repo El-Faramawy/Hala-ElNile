@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\Admin;
 use App\Models\Setting;
 use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Contracts\Auth\StatefulGuard;
@@ -33,7 +34,7 @@ if (! function_exists('adminCan')) {
     function adminCan(string $permission): bool
     {
         $currentAdmin = admin()->user();
-        if (! $currentAdmin instanceof App\Models\Admin) {
+        if (! $currentAdmin instanceof Admin) {
             return false;
         }
 

@@ -29,6 +29,8 @@ class ScheduledItem extends Model
         'expense_type_id',
         'supplier_id',
         'admin_id',
+        'contract_tracker_id',
+        'installment_id',
         'notes',
         'is_active',
     ];
@@ -61,5 +63,15 @@ class ScheduledItem extends Model
     public function admin(): BelongsTo
     {
         return $this->belongsTo(Admin::class);
+    }
+
+    public function contractTracker(): BelongsTo
+    {
+        return $this->belongsTo(ContractTracker::class);
+    }
+
+    public function installment(): BelongsTo
+    {
+        return $this->belongsTo(Installment::class);
     }
 }

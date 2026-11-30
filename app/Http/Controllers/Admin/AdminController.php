@@ -30,7 +30,7 @@ class AdminController extends Controller
 
     public function create(): View
     {
-        return view('Admin.Admin.parts.create');
+        return view('Admin.Admin.parts.create', $this->adminService->getFormDependencies());
     }
 
     public function store(StoreAdminRequest $request): JsonResponse
@@ -42,7 +42,10 @@ class AdminController extends Controller
 
     public function edit(Admin $admin): View
     {
-        return view('Admin.Admin.parts.edit', compact('admin'));
+        return view('Admin.Admin.parts.edit', array_merge(
+            ['admin' => $admin],
+            $this->adminService->getFormDependencies()
+        ));
     }
 
     public function update(UpdateAdminRequest $request, Admin $admin): JsonResponse

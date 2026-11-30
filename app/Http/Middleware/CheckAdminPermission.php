@@ -57,12 +57,16 @@ class CheckAdminPermission
 
         foreach ($routeMap as $routePrefix => $moduleKey) {
             if ($routeName === $routePrefix) {
-                return "{$moduleKey}.view";
+                return str_contains($moduleKey, '.') ? $moduleKey : "{$moduleKey}.view";
             }
 
             $prefixWithDot = "{$routePrefix}.";
 
             if (str_starts_with($routeName, $prefixWithDot)) {
+                if (str_contains($moduleKey, '.')) {
+                    return $moduleKey;
+                }
+
                 $routeAction = substr($routeName, strlen($prefixWithDot));
                 $action = config("rbac.action_map.{$routeAction}", 'view');
 

@@ -25,6 +25,23 @@
             </select>
         </x-form.input>
 
+        <x-form.input class="col-md-7 col-sm-12" title="الدور الوظيفي (الصلاحيات)" :required="false">
+            <select name="role_id" class="form-control form-control-solid">
+                <option value="">مدير عام (كافة الصلاحيات)</option>
+                @foreach($roles as $role)
+                    <option value="{{ $role->id }}">{{ $role->name }}</option>
+                @endforeach
+            </select>
+        </x-form.input>
+
+        <div class="col-md-5 col-sm-12 d-flex align-items-center mt-6">
+            <div class="form-check form-switch form-check-custom form-check-solid">
+                <input type="hidden" name="is_active" value="0">
+                <input class="form-check-input" type="checkbox" name="is_active" value="1" id="admin_is_active" checked>
+                <label class="form-check-label fw-bold me-2" for="admin_is_active">حساب مفعل (يسمح بالدخول)</label>
+            </div>
+        </div>
+
         <x-form.input class="col-sm-12" title="كلمة المرور" :required="true">
             <input type="password" class="form-control form-control-solid" placeholder="كلمة المرور" name="password"/>
         </x-form.input>
