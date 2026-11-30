@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Services\Accounting;
 
 use App\Models\ScheduledItem;
+use App\Repositories\AdminRepository;
 use App\Repositories\ExpenseCategoryRepository;
 use App\Repositories\ExpenseTypeRepository;
 use App\Repositories\ScheduledItemRepository;
 use App\Repositories\SupplierRepository;
 use App\Repositories\TreasuryRepository;
-use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\DataTables;
@@ -23,6 +23,7 @@ class ScheduledItemService
         protected ExpenseCategoryRepository $expenseCategoryRepository,
         protected ExpenseTypeRepository $expenseTypeRepository,
         protected SupplierRepository $supplierRepository,
+        protected AdminRepository $adminRepository,
         protected ExpenseService $expenseService,
         protected RevenueService $revenueService
     ) {}
@@ -37,6 +38,7 @@ class ScheduledItemService
             'expenseCategories' => $this->expenseCategoryRepository->getAllActive(),
             'expenseTypes' => $this->expenseTypeRepository->getAllActive(),
             'suppliers' => $this->supplierRepository->getAllActive(),
+            'admins' => $this->adminRepository->getAllOrdered(),
             'dueSoonSummary' => $this->scheduledItemRepository->getDueSoonSummary(7),
         ];
     }
@@ -81,6 +83,10 @@ class ScheduledItemService
                 if ($item->admin) {
                     $details[] = '<span class="badge badge-info">موظف: '.e($item->admin->name).'</span>';
                 }
+                if ($item->contractTracker) {
+                    $ledgerUrl = route('accounting.contracts.ledger', $item->contract_tracker_id);
+                    $details[] = '<a href="'.$ledgerUrl.'" class="badge badge-primary" title="فتح كشف الحساب المالي"><i class="fa fa-external-link ml-1"></i>كشف حساب: '.e($item->contractTracker->contract_code).' ('.e($item->contractTracker->applicant_name).')</a>';
+                }
                 if ($item->treasury) {
                     $details[] = '<span class="badge badge-light border text-primary">'.e($item->treasury->name).'</span>';
                 }
@@ -110,11 +116,15 @@ class ScheduledItemService
 
     public function store(array $data): ScheduledItem
     {
+        $data['is_active'] = (bool) ($data['is_active'] ?? true);
+
         return $this->scheduledItemRepository->create($data);
     }
 
     public function update(ScheduledItem $scheduledItem, array $data): bool
     {
+        $data['is_active'] = (bool) ($data['is_active'] ?? $scheduledItem->is_active ?? true);
+
         return $this->scheduledItemRepository->update($scheduledItem, $data);
     }
 
@@ -144,6 +154,7 @@ class ScheduledItemService
                     'expense_type_id' => $expenseTypeId,
                     'treasury_id' => (int) $data['treasury_id'],
                     'supplier_id' => $scheduledItem->supplier_id,
+                    'admin_id' => $scheduledItem->admin_id,
                     'currency' => $scheduledItem->currency,
                     'amount' => $data['amount'],
                     'other_details' => $scheduledItem->title,
@@ -153,6 +164,8 @@ class ScheduledItemService
             } else {
                 $this->revenueService->store([
                     'treasury_id' => (int) $data['treasury_id'],
+                    'contract_tracker_id' => $scheduledItem->contract_tracker_id,
+                    'installment_id' => $scheduledItem->installment_id,
                     'supplier_id' => $scheduledItem->supplier_id,
                     'received_currency' => $scheduledItem->currency,
                     'amount' => $data['amount'],
@@ -164,50 +177,13 @@ class ScheduledItemService
                 ]);
             }
 
-            $updatePayload = [
-                'last_paid_at' => $data['transaction_date'],
-            ];
-
-            if ($scheduledItem->frequency === 'monthly') {
-                $updatePayload['next_due_date'] = Carbon::parse($scheduledItem->next_due_date)
-                    ->addMonthNoOverflow()
-                    ->toDateString();
-            } elseif ($scheduledItem->frequency === 'yearly') {
-                $updatePayload['next_due_date'] = Carbon::parse($scheduledItem->next_due_date)
-                    ->addYearNoOverflow()
-                    ->toDateString();
-            } else {
-                $updatePayload['is_active'] = false;
-            }
-
-            $this->scheduledItemRepository->update($scheduledItem, $updatePayload);
+            $this->scheduledItemRepository->markAsProcessed($scheduledItem->id, $data['transaction_date']);
         });
     }
 
     public function markAsProcessed(int $scheduledItemId, string $transactionDate): void
     {
-        $scheduledItem = $this->scheduledItemRepository->findById($scheduledItemId);
-        if (! $scheduledItem) {
-            return;
-        }
-
-        $updatePayload = [
-            'last_paid_at' => $transactionDate,
-        ];
-
-        if ($scheduledItem->frequency === 'monthly') {
-            $updatePayload['next_due_date'] = Carbon::parse($scheduledItem->next_due_date)
-                ->addMonthNoOverflow()
-                ->toDateString();
-        } elseif ($scheduledItem->frequency === 'yearly') {
-            $updatePayload['next_due_date'] = Carbon::parse($scheduledItem->next_due_date)
-                ->addYearNoOverflow()
-                ->toDateString();
-        } else {
-            $updatePayload['is_active'] = false;
-        }
-
-        $this->scheduledItemRepository->update($scheduledItem, $updatePayload);
+        $this->scheduledItemRepository->markAsProcessed($scheduledItemId, $transactionDate);
     }
 
     private function formatDueDateBadge(ScheduledItem $item): string

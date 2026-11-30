@@ -1,16 +1,3 @@
-@php
-    $prefillCatId = $scheduledItem?->expenseType?->expense_category_id;
-    $prefillTypeId = $scheduledItem?->expense_type_id;
-    $prefillTreasuryId = $scheduledItem?->treasury_id;
-    $prefillCurrency = $scheduledItem?->currency ?? 'EGP';
-    $prefillAmount = $scheduledItem?->amount ?? '';
-    $prefillSupplierId = $scheduledItem?->supplier_id;
-    $prefillAdminId = $scheduledItem?->admin_id;
-    $prefillBeneficiary = $prefillAdminId ? 'admin' : ($prefillSupplierId ? 'supplier' : 'none');
-    $prefillOtherDetails = $scheduledItem?->title ?? '';
-    $prefillNotes = $scheduledItem ? ($scheduledItem->notes ?: $scheduledItem->title) : '';
-@endphp
-
 <form action="{{ route('expenses.store') }}" method="POST" id="form" enctype="multipart/form-data">
     @csrf
     @if(! empty($scheduledItem))

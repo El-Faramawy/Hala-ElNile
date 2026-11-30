@@ -156,36 +156,22 @@
                         </thead>
                         <tbody>
                             @forelse($contracts as $contract)
-                            @php
-                                $totalEur = (float) $contract->total_price_eur;
-                                $collectedEur = (float) $contract->revenues->sum('eur_equivalent');
-                                $expensesEur = (float) $contract->expenses->where('currency', 'EUR')->sum('amount');
-                                $profitEur = $collectedEur - $expensesEur;
-                                $pct = $totalEur > 0 ? min(100, (int) round(($collectedEur / $totalEur) * 100)) : 0;
-                            @endphp
                             <tr>
-                                @php
-                                    $cityName = $contract->city_name ?? 'إيطاليا';
-                                    $jobTitle = $contract->job_title ?? '';
-                                    $jobDisplay = ($cityName !== '' && str_contains($jobTitle, $cityName))
-                                        ? $jobTitle
-                                        : trim($jobTitle.' - '.$cityName, ' -');
-                                @endphp
                                 <td><span class="badge badge-primary">{{ $contract->contract_code }}</span></td>
                                 <td class="font-weight-bold text-dark">{{ $contract->applicant_name }}</td>
-                                <td>{{ $jobDisplay }}</td>
-                                <td class="font-weight-bold">{{ number_format($totalEur, 2) }} €</td>
-                                <td class="font-weight-bold text-success">{{ number_format($collectedEur, 2) }} €</td>
-                                <td class="font-weight-bold text-danger">{{ number_format($expensesEur, 2) }} €</td>
-                                <td class="font-weight-bold {{ $profitEur >= 0 ? 'text-success' : 'text-danger' }}">
-                                    {{ number_format($profitEur, 2) }} €
+                                <td>{{ $contract->job_display }}</td>
+                                <td class="font-weight-bold">{{ number_format((float) $contract->total_price_eur, 2) }} €</td>
+                                <td class="font-weight-bold text-success">{{ number_format((float) $contract->collected_eur, 2) }} €</td>
+                                <td class="font-weight-bold text-danger">{{ number_format((float) $contract->expenses_eur, 2) }} €</td>
+                                <td class="font-weight-bold {{ $contract->profit_eur >= 0 ? 'text-success' : 'text-danger' }}">
+                                    {{ number_format((float) $contract->profit_eur, 2) }} €
                                 </td>
                                 <td>
                                     <div class="d-flex align-items-center" style="gap: 5px;">
                                         <div class="progress flex-grow-1" style="height: 8px;">
-                                            <div class="progress-bar {{ $pct >= 100 ? 'bg-success' : ($pct >= 50 ? 'bg-info' : 'bg-warning') }}" style="width: {{ $pct }}%;"></div>
+                                            <div class="progress-bar {{ $contract->collection_percent >= 100 ? 'bg-success' : ($contract->collection_percent >= 50 ? 'bg-info' : 'bg-warning') }}" style="width: {{ $contract->collection_percent }}%;"></div>
                                         </div>
-                                        <span class="small font-weight-bold">{{ $pct }}%</span>
+                                        <span class="small font-weight-bold">{{ $contract->collection_percent }}%</span>
                                     </div>
                                 </td>
                             </tr>

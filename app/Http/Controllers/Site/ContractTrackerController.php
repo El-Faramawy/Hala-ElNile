@@ -46,7 +46,6 @@ class ContractTrackerController extends Controller
                 'status_text' => $tracker->status_text,
                 'issue_date' => $tracker->issue_date?->format('Y-m-d'),
                 'embassy_appointment' => $tracker->embassy_appointment,
-                'flight_details' => $tracker->flight_details,
                 'notes' => $tracker->notes,
             ],
         ]);

@@ -1,10 +1,3 @@
-@php
-    $setting = App\Models\Setting::first();
-    $unreadMessagesCount = App\Models\ContactMessage::where('is_read', false)->count();
-    $unreadApplicationsCount = App\Models\JobApplication::where('status', 'pending')->count();
-    $activeContractsCount = App\Models\ContractTracker::where('is_active', true)->count();
-@endphp
-
 <!--APP-SIDEBAR-->
 <div class="app-sidebar__overlay" data-toggle="sidebar"></div>
 <aside class="app-sidebar">

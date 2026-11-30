@@ -28,7 +28,6 @@ class StoreContractTrackerRequest extends FormRequest
             'status_text' => ['nullable', 'string', 'max:500'],
             'issue_date' => ['nullable', 'date'],
             'embassy_appointment' => ['nullable', 'string', 'max:255'],
-            'flight_details' => ['nullable', 'string'],
             'notes' => ['required', 'string', 'max:500'],
             'is_active' => ['required', 'boolean'],
         ];

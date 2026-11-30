@@ -47,8 +47,13 @@ class ExpenseController extends Controller
 
     public function edit(Expense $expense): View
     {
+        $expense->loadMissing('expenseType');
+
         return view('Admin.Accounting.Expense.parts.edit', array_merge(
-            ['expense' => $expense],
+            [
+                'expense' => $expense,
+                'currentCatId' => $expense->expenseType?->expense_category_id,
+            ],
             $this->expenseService->getFormDependencies()
         ));
     }

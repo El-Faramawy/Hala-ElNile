@@ -5,7 +5,6 @@
         <!-- Main Expense Category -->
         <div class="col-md-6 mb-3">
             <label class="form-label font-weight-bold">التصنيف الرئيسي للمصروف</label>
-            @php $currentCatId = $expense->expenseType?->expense_category_id; @endphp
             <select id="editExpenseCategorySelect" class="form-control select2-basic">
                 <option value="">-- جميع التصنيفات الرئيسية --</option>
                 @foreach($expenseCategories as $category)

@@ -10,6 +10,7 @@ use App\Models\Installment;
 use App\Models\Revenue;
 use App\Repositories\ContractTrackerRepository;
 use App\Repositories\TreasuryRepository;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Yajra\DataTables\DataTables;
 
@@ -221,5 +222,72 @@ class AccountingDashboardService
             })
             ->escapeColumns([])
             ->make(true);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getContractLedgerSummary(ContractTracker $contractTracker): array
+    {
+        $totalPriceEur = (float) $contractTracker->total_price_eur;
+        $collectedEur = (float) $contractTracker->revenues->sum('eur_equivalent');
+        $remainingEur = max(0.0, $totalPriceEur - $collectedEur);
+        $percent = $totalPriceEur > 0 ? min(100, (int) round(($collectedEur / $totalPriceEur) * 100)) : 0;
+
+        $hasSupplierAllocation = $contractTracker->supplier_id !== null || (float) ($contractTracker->supplier_cost_eur ?? 0) > 0;
+        $supplierCostEur = (float) ($contractTracker->supplier_cost_eur ?? 0);
+        $supplierPaidEur = $contractTracker->supplier_id
+            ? (float) $contractTracker->expenses
+                ->where('supplier_id', $contractTracker->supplier_id)
+                ->where('currency', 'EUR')
+                ->sum('amount')
+            : 0.0;
+        $supplierRemainingEur = max(0.0, $supplierCostEur - $supplierPaidEur);
+        $supplierPercent = $supplierCostEur > 0 ? min(100, (int) round(($supplierPaidEur / $supplierCostEur) * 100)) : 0;
+
+        return [
+            'totalPriceEur' => $totalPriceEur,
+            'collectedEur' => $collectedEur,
+            'remainingEur' => $remainingEur,
+            'percent' => $percent,
+            'jobDisplay' => $this->formatJobDisplay($contractTracker),
+            'hasSupplierAllocation' => $hasSupplierAllocation,
+            'supplierCostEur' => $supplierCostEur,
+            'supplierPaidEur' => $supplierPaidEur,
+            'supplierRemainingEur' => $supplierRemainingEur,
+            'supplierPercent' => $supplierPercent,
+        ];
+    }
+
+    /**
+     * @return Collection<int, ContractTracker>
+     */
+    public function getActiveContractsWithFinancials(): Collection
+    {
+        return ContractTracker::query()
+            ->with(['revenues', 'expenses'])
+            ->where('is_active', true)
+            ->get()
+            ->each(function (ContractTracker $contract): void {
+                $totalEur = (float) $contract->total_price_eur;
+                $collectedEur = (float) $contract->revenues->sum('eur_equivalent');
+                $expensesEur = (float) $contract->expenses->where('currency', 'EUR')->sum('amount');
+
+                $contract->setAttribute('job_display', $this->formatJobDisplay($contract));
+                $contract->setAttribute('collected_eur', $collectedEur);
+                $contract->setAttribute('expenses_eur', $expensesEur);
+                $contract->setAttribute('profit_eur', $collectedEur - $expensesEur);
+                $contract->setAttribute('collection_percent', $totalEur > 0 ? min(100, (int) round(($collectedEur / $totalEur) * 100)) : 0);
+            });
+    }
+
+    private function formatJobDisplay(ContractTracker $contract): string
+    {
+        $cityName = $contract->city_name ?? 'إيطاليا';
+        $jobTitle = $contract->job_title ?? '';
+
+        return ($cityName !== '' && str_contains($jobTitle, $cityName))
+            ? $jobTitle
+            : trim($jobTitle.' - '.$cityName, ' -');
     }
 }

@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Accounting\StoreRevenueRequest;
 use App\Http\Requests\Admin\Accounting\UpdateRevenueRequest;
 use App\Http\Requests\Admin\Common\MultiDeleteRequest;
-use App\Models\ContractTracker;
 use App\Models\Revenue;
 use App\Services\Accounting\RevenueService;
 use App\Services\Accounting\SupplierService;
@@ -33,7 +32,7 @@ class RevenueController extends Controller
 
         $treasuries = $this->treasuryService->getActiveTreasuries();
         $suppliers = $this->supplierService->getActiveSuppliers();
-        $contracts = ContractTracker::query()->where('is_active', true)->orderBy('applicant_name', 'asc')->get();
+        $contracts = $this->revenueService->getActiveContracts();
 
         return view('Admin.Accounting.Revenue.index', compact('treasuries', 'suppliers', 'contracts'));
     }
@@ -42,11 +41,14 @@ class RevenueController extends Controller
     {
         $treasuries = $this->treasuryService->getActiveTreasuries();
         $suppliers = $this->supplierService->getActiveSuppliers();
-        $contracts = ContractTracker::query()->where('is_active', true)->orderBy('applicant_name', 'asc')->get();
+        $contracts = $this->revenueService->getActiveContracts();
         $scheduledItemId = $request->filled('scheduled_item_id') ? (int) $request->query('scheduled_item_id') : null;
-        $scheduledItem = $this->revenueService->findScheduledItem($scheduledItemId);
+        $prefill = $this->revenueService->getPrefillData($scheduledItemId);
 
-        return view('Admin.Accounting.Revenue.parts.create', compact('treasuries', 'suppliers', 'contracts', 'scheduledItem'));
+        return view('Admin.Accounting.Revenue.parts.create', array_merge(
+            compact('treasuries', 'suppliers', 'contracts'),
+            $prefill
+        ));
     }
 
     public function store(StoreRevenueRequest $request): JsonResponse

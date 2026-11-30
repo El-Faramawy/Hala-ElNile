@@ -23,7 +23,7 @@ class StoreInstallmentRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'amount_eur' => ['required', 'numeric', 'min:0.01'],
             'due_date' => ['required', 'date'],
-            'status' => ['required', 'in:pending,paid,overdue'],
+            'status' => ['nullable', 'in:pending,paid,overdue'],
             'notes' => ['nullable', 'string'],
         ];
     }

@@ -44,6 +44,10 @@ class ExpenseService
         $scheduledItem = $scheduledItemId ? $this->scheduledItemRepository->findById($scheduledItemId) : null;
         $scheduledItem?->load('expenseType');
 
+        $prefillAdminId = $scheduledItem?->admin_id;
+        $prefillSupplierId = $scheduledItem?->supplier_id;
+        $prefillBeneficiary = $prefillAdminId ? 'admin' : ($prefillSupplierId ? 'supplier' : 'none');
+
         return [
             'expenseCategories' => $this->expenseCategoryRepository->getAllActive(),
             'expenseTypes' => $this->expenseTypeRepository->getAllActive(),
@@ -52,6 +56,16 @@ class ExpenseService
             'admins' => $this->adminRepository->getAllOrdered(),
             'contracts' => $this->contractTrackerRepository->getAllActiveOrdered(),
             'scheduledItem' => $scheduledItem,
+            'prefillCatId' => $scheduledItem?->expenseType?->expense_category_id,
+            'prefillTypeId' => $scheduledItem?->expense_type_id,
+            'prefillTreasuryId' => $scheduledItem?->treasury_id,
+            'prefillCurrency' => $scheduledItem?->currency ?? 'EGP',
+            'prefillAmount' => $scheduledItem?->amount ?? '',
+            'prefillSupplierId' => $prefillSupplierId,
+            'prefillAdminId' => $prefillAdminId,
+            'prefillBeneficiary' => $prefillBeneficiary,
+            'prefillOtherDetails' => $scheduledItem?->title ?? '',
+            'prefillNotes' => $scheduledItem ? ($scheduledItem->notes ?: $scheduledItem->title) : '',
         ];
     }
 

@@ -30,7 +30,7 @@ class StoreScheduledItemRequest extends FormRequest
             'supplier_id' => ['nullable', 'exists:suppliers,id'],
             'admin_id' => ['nullable', 'exists:admins,id'],
             'notes' => ['nullable', 'string'],
-            'is_active' => ['required', 'boolean'],
+            'is_active' => ['nullable', 'boolean'],
         ];
     }
 }

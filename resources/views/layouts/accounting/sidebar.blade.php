@@ -1,8 +1,3 @@
-@php
-    $setting = App\Models\Setting::first();
-    $scheduledDueSoon = app(App\Repositories\ScheduledItemRepository::class)->getDueSoonSummary(7);
-@endphp
-
 <!--APP-SIDEBAR-->
 <div class="app-sidebar__overlay" data-toggle="sidebar"></div>
 <aside class="app-sidebar">

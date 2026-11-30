@@ -73,6 +73,16 @@
             </select>
         </div>
 
+        <div class="col-md-6 mb-3" id="schedAdminWrap">
+            <label class="form-label font-weight-bold">الموظف <small class="text-muted">(للرواتب والمستحقات)</small></label>
+            <select name="admin_id" class="form-control select2-basic">
+                <option value="">-- بدون موظف --</option>
+                @foreach($admins as $adminItem)
+                    <option value="{{ $adminItem->id }}">{{ $adminItem->name }}</option>
+                @endforeach
+            </select>
+        </div>
+
         <div class="col-md-6 mb-3">
             <label class="form-label font-weight-bold">الحالة <span class="text-danger">*</span></label>
             <select name="is_active" class="form-control" required>
@@ -92,9 +102,9 @@
     (function() {
         $('#schedTypeSelect').on('change', function() {
             if ($(this).val() === 'expense') {
-                $('#schedExpenseTypeWrap').removeClass('d-none');
+                $('#schedExpenseTypeWrap, #schedAdminWrap').removeClass('d-none');
             } else {
-                $('#schedExpenseTypeWrap').addClass('d-none');
+                $('#schedExpenseTypeWrap, #schedAdminWrap').addClass('d-none');
             }
         });
     })();

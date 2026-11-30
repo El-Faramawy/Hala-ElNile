@@ -78,6 +78,18 @@
             </select>
         </div>
 
+        <div class="col-md-6 mb-3 {{ $scheduledItem->type === 'revenue' ? 'd-none' : '' }}" id="editSchedAdminWrap">
+            <label class="form-label font-weight-bold">الموظف <small class="text-muted">(للرواتب والمستحقات)</small></label>
+            <select name="admin_id" class="form-control select2-basic">
+                <option value="">-- بدون موظف --</option>
+                @foreach($admins as $adminItem)
+                    <option value="{{ $adminItem->id }}" {{ (int) $scheduledItem->admin_id === (int) $adminItem->id ? 'selected' : '' }}>
+                        {{ $adminItem->name }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+
         <div class="col-md-6 mb-3">
             <label class="form-label font-weight-bold">الحالة <span class="text-danger">*</span></label>
             <select name="is_active" class="form-control" required>
@@ -97,9 +109,9 @@
     (function() {
         $('#editSchedTypeSelect').on('change', function() {
             if ($(this).val() === 'expense') {
-                $('#editSchedExpenseTypeWrap').removeClass('d-none');
+                $('#editSchedExpenseTypeWrap, #editSchedAdminWrap').removeClass('d-none');
             } else {
-                $('#editSchedExpenseTypeWrap').addClass('d-none');
+                $('#editSchedExpenseTypeWrap, #editSchedAdminWrap').addClass('d-none');
             }
         });
     })();

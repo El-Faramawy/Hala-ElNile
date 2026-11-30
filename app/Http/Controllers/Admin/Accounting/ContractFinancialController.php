@@ -52,8 +52,12 @@ class ContractFinancialController extends Controller
         ]);
         $treasuries = $this->treasuryService->getActiveTreasuries();
         $suppliers = $this->supplierService->getActiveSuppliers();
+        $ledgerSummary = $this->dashboardService->getContractLedgerSummary($contractTracker);
 
-        return view('Admin.Accounting.Contract.ledger', compact('contractTracker', 'treasuries', 'suppliers'));
+        return view('Admin.Accounting.Contract.ledger', array_merge(
+            compact('contractTracker', 'treasuries', 'suppliers'),
+            $ledgerSummary
+        ));
     }
 
     public function updatePrice(UpdateContractPriceRequest $request, ContractTracker $contractTracker): JsonResponse

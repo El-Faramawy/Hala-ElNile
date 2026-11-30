@@ -48,7 +48,7 @@ class RoleController extends Controller
     {
         return view('Admin.Role.parts.edit', array_merge(
             ['role' => $role],
-            $this->roleService->getFormDependencies()
+            $this->roleService->getFormDependencies($role)
         ));
     }
 

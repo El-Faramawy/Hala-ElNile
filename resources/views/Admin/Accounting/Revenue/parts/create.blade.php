@@ -1,16 +1,10 @@
-@php
-    $prefillTreasuryId = $scheduledItem?->treasury_id;
-    $prefillCurrency = $scheduledItem?->currency ?? 'EGP';
-    $prefillAmount = $scheduledItem?->amount ?? '';
-    $prefillSupplierId = $scheduledItem?->supplier_id;
-    $prefillNotes = $scheduledItem ? ($scheduledItem->notes ?: $scheduledItem->title) : '';
-    $prefillSource = $prefillSupplierId ? 'supplier' : (! empty($scheduledItem) ? 'general' : 'contract');
-@endphp
-
 <form action="{{ route('revenues.store') }}" method="POST" id="form" enctype="multipart/form-data">
     @csrf
     @if(! empty($scheduledItem))
         <input type="hidden" name="scheduled_item_id" value="{{ $scheduledItem->id }}">
+    @endif
+    @if(! empty($prefillInstallmentId))
+        <input type="hidden" name="installment_id" value="{{ $prefillInstallmentId }}">
     @endif
     <div class="row">
         <!-- Treasury -->
@@ -84,7 +78,7 @@
             <select name="contract_tracker_id" class="form-control select2-basic" id="contractSelect">
                 <option value="">-- اختر المسافر أو ابحث بالكود أو الاسم --</option>
                 @foreach($contracts as $contract)
-                    <option value="{{ $contract->id }}">
+                    <option value="{{ $contract->id }}" {{ (int) ($prefillContractTrackerId ?? 0) === (int) $contract->id ? 'selected' : '' }}>
                         {{ $contract->applicant_name }} (كود: {{ $contract->contract_code }}) - إجمالي العقد: {{ number_format((float)$contract->total_price_eur, 2) }} €
                     </option>
                 @endforeach

@@ -52,11 +52,16 @@ class RoleService
             ->make(true);
     }
 
-    public function getFormDependencies(): array
+    public function getFormDependencies(?Role $role = null): array
     {
         return [
             'panels' => config('rbac.panels', []),
             'actionLabels' => config('rbac.action_labels', []),
+            'selectedPermissions' => old('permissions', $role?->permissions ?? []),
+            'isSuperAdmin' => (bool) old('is_super_admin', $role?->is_super_admin ?? false),
+            'canAccessAdmin' => (bool) old('can_access_admin', $role?->can_access_admin ?? true),
+            'canAccessAccounting' => (bool) old('can_access_accounting', $role?->can_access_accounting ?? false),
+            'isActive' => (bool) old('is_active', $role?->is_active ?? true),
         ];
     }
 

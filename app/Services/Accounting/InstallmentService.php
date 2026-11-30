@@ -6,14 +6,19 @@ namespace App\Services\Accounting;
 
 use App\Models\Installment;
 use App\Repositories\InstallmentRepository;
+use App\Repositories\ScheduledItemRepository;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\DataTables;
 
 class InstallmentService
 {
-    public function __construct(protected InstallmentRepository $installmentRepository) {}
+    public function __construct(
+        protected InstallmentRepository $installmentRepository,
+        protected ScheduledItemRepository $scheduledItemRepository
+    ) {}
 
     public function getDataTable(?int $contractTrackerId = null): JsonResponse
     {
@@ -104,12 +109,25 @@ class InstallmentService
 
     public function store(array $data): Installment
     {
-        return $this->installmentRepository->create($data);
+        $data['status'] = $data['status'] ?? 'pending';
+
+        return DB::transaction(function () use ($data): Installment {
+            $installment = $this->installmentRepository->create($data);
+            $this->scheduledItemRepository->syncInstallmentSchedule($installment);
+
+            return $installment;
+        });
     }
 
     public function update(Installment $installment, array $data): bool
     {
-        return $this->installmentRepository->update($installment, $data);
+        return DB::transaction(function () use ($installment, $data): bool {
+            $updated = $this->installmentRepository->update($installment, $data);
+            $installment->refresh();
+            $this->scheduledItemRepository->syncInstallmentSchedule($installment);
+
+            return $updated;
+        });
     }
 
     public function delete(Installment $installment): bool

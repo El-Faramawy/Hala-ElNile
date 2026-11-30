@@ -1,11 +1,3 @@
-@php
-    $selectedPermissions = old('permissions', isset($role) ? ($role->permissions ?? []) : []);
-    $isSuperAdmin = (bool) old('is_super_admin', $role->is_super_admin ?? false);
-    $canAccessAdmin = (bool) old('can_access_admin', $role->can_access_admin ?? true);
-    $canAccessAccounting = (bool) old('can_access_accounting', $role->can_access_accounting ?? false);
-    $isActive = (bool) old('is_active', $role->is_active ?? true);
-@endphp
-
 <div class="row mt-0">
     <x-form.input class="col-md-8 col-sm-12" title="اسم الدور الوظيفي" :required="true">
         <input type="text" class="form-control form-control-solid" placeholder="مثال: محاسب، موظف عقود، مدير مبيعات" name="name" value="{{ old('name', $role->name ?? '') }}"/>
@@ -79,9 +71,6 @@
                                     <tr>
                                         <td class="ps-4 fw-bold text-gray-800">{{ $module['label'] }}</td>
                                         @foreach($actionLabels as $actionKey => $actionLabel)
-                                            @php
-                                                $permissionKey = "{$moduleKey}.{$actionKey}";
-                                            @endphp
                                             <td class="text-center">
                                                 @if(in_array($actionKey, $module['actions'], true))
                                                     <div class="form-check form-check-custom form-check-solid d-inline-flex justify-content-center">
@@ -89,8 +78,8 @@
                                                             class="form-check-input permission-checkbox permission-{{ $panelKey }}"
                                                             type="checkbox"
                                                             name="permissions[]"
-                                                            value="{{ $permissionKey }}"
-                                                            {{ in_array($permissionKey, $selectedPermissions, true) ? 'checked' : '' }}
+                                                            value="{{ $moduleKey }}.{{ $actionKey }}"
+                                                            {{ in_array("{$moduleKey}.{$actionKey}", $selectedPermissions, true) ? 'checked' : '' }}
                                                         >
                                                     </div>
                                                 @else

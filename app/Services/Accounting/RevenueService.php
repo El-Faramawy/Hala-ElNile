@@ -6,10 +6,13 @@ namespace App\Services\Accounting;
 
 use App\Models\Revenue;
 use App\Models\ScheduledItem;
+use App\Repositories\ContractTrackerRepository;
 use App\Repositories\RevenueRepository;
 use App\Repositories\ScheduledItemRepository;
+use App\Repositories\SupplierRepository;
 use App\Repositories\TreasuryRepository;
 use App\Traits\UploadTrait;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -22,8 +25,40 @@ class RevenueService
     public function __construct(
         protected RevenueRepository $revenueRepository,
         protected TreasuryRepository $treasuryRepository,
+        protected SupplierRepository $supplierRepository,
+        protected ContractTrackerRepository $contractTrackerRepository,
         protected ScheduledItemRepository $scheduledItemRepository
     ) {}
+
+    public function getActiveContracts(): Collection
+    {
+        return $this->contractTrackerRepository->getAllActiveOrdered();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getPrefillData(?int $scheduledItemId = null): array
+    {
+        $scheduledItem = $this->findScheduledItem($scheduledItemId);
+        $prefillSupplierId = $scheduledItem?->supplier_id;
+        $prefillContractTrackerId = $scheduledItem?->contract_tracker_id;
+        $prefillSource = $prefillContractTrackerId
+            ? 'contract'
+            : ($prefillSupplierId ? 'supplier' : (! empty($scheduledItem) ? 'general' : 'contract'));
+
+        return [
+            'scheduledItem' => $scheduledItem,
+            'prefillTreasuryId' => $scheduledItem?->treasury_id,
+            'prefillCurrency' => $scheduledItem?->currency ?? 'EGP',
+            'prefillAmount' => $scheduledItem?->amount ?? '',
+            'prefillSupplierId' => $prefillSupplierId,
+            'prefillContractTrackerId' => $prefillContractTrackerId,
+            'prefillInstallmentId' => $scheduledItem?->installment_id,
+            'prefillNotes' => $scheduledItem ? ($scheduledItem->notes ?: $scheduledItem->title) : '',
+            'prefillSource' => $prefillSource,
+        ];
+    }
 
     public function findScheduledItem(?int $scheduledItemId): ?ScheduledItem
     {

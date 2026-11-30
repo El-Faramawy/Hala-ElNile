@@ -26,30 +26,6 @@
 @endpush
 
 @section('content')
-@php
-    $totalPriceEur = (float) $contractTracker->total_price_eur;
-    $collectedEur = (float) $contractTracker->revenues->sum('eur_equivalent');
-    $remainingEur = max(0.0, $totalPriceEur - $collectedEur);
-    $percent = $totalPriceEur > 0 ? min(100, (int) round(($collectedEur / $totalPriceEur) * 100)) : 0;
-
-    $cityName = $contractTracker->city_name ?? 'إيطاليا';
-    $jobTitle = $contractTracker->job_title ?? '';
-    $jobDisplay = ($cityName !== '' && str_contains($jobTitle, $cityName))
-        ? $jobTitle
-        : trim($jobTitle.' - '.$cityName, ' -');
-
-    $hasSupplierAllocation = $contractTracker->supplier_id !== null || (float) ($contractTracker->supplier_cost_eur ?? 0) > 0;
-    $supplierCostEur = (float) ($contractTracker->supplier_cost_eur ?? 0);
-    $supplierPaidEur = $contractTracker->supplier_id
-        ? (float) $contractTracker->expenses
-            ->where('supplier_id', $contractTracker->supplier_id)
-            ->where('currency', 'EUR')
-            ->sum('amount')
-        : 0.0;
-    $supplierRemainingEur = max(0.0, $supplierCostEur - $supplierPaidEur);
-    $supplierPercent = $supplierCostEur > 0 ? min(100, (int) round(($supplierPaidEur / $supplierCostEur) * 100)) : 0;
-@endphp
-
 <div class="row">
     <div class="col-12 mb-3 d-flex flex-wrap justify-content-between align-items-center no-print" style="gap: 10px;">
         <a href="{{ route('accounting.contracts.index') }}" class="btn btn-outline-primary btn-sm font-weight-bold">

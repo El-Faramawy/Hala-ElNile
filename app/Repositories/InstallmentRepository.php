@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Models\Installment;
+use App\Models\ScheduledItem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -59,10 +60,20 @@ class InstallmentRepository
 
     public function markAsPaid(Installment $installment): bool
     {
-        return $installment->update([
+        $today = now()->toDateString();
+        $updated = $installment->update([
             'status' => 'paid',
-            'paid_at' => now()->toDateString(),
+            'paid_at' => $today,
         ]);
+
+        if ($updated) {
+            ScheduledItem::where('installment_id', $installment->id)->update([
+                'is_active' => false,
+                'last_paid_at' => $today,
+            ]);
+        }
+
+        return $updated;
     }
 
     /**
