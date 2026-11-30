@@ -34,12 +34,12 @@
             </select>
         </x-form.input>
 
-        <div class="col-md-5 col-sm-12 d-flex align-items-center mt-6">
-            <div class="form-check form-switch form-check-custom form-check-solid">
-                <input type="hidden" name="is_active" value="0">
-                <input class="form-check-input" type="checkbox" name="is_active" value="1" id="admin_is_active" checked>
-                <label class="form-check-label fw-bold me-2" for="admin_is_active">حساب مفعل (يسمح بالدخول)</label>
-            </div>
+        <div class="col-md-5 col-sm-12 d-flex align-items-center mt-4">
+            <input type="hidden" name="is_active" value="0">
+            <label class="custom-control custom-switch mb-0">
+                <input class="custom-control-input" type="checkbox" name="is_active" value="1" id="admin_is_active" checked>
+                <span class="custom-control-label font-weight-bold">حساب مفعل (يسمح بالدخول)</span>
+            </label>
         </div>
 
         <x-form.input class="col-sm-12" title="كلمة المرور" :required="true">

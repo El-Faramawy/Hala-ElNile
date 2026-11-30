@@ -1,18 +1,23 @@
 @extends('layouts.admin.app')
-@section('title', 'الأدوار والصلاحيات')
+@section('page_title')
+    الأدوار والصلاحيات
+@endsection
 
 @section('content')
-    <x-list.card-header title="الأدوار والصلاحيات" create_button="إضافة دور جديد" delete_button="حذف المحدد"/>
+    <x-list.card>
+        <x-list.card-header name="الأدوار والصلاحيات" :add_button="true" :delete_button="true"></x-list.card-header>
+        <x-list.card-body :responsive="true">
+            <th class="text-white"><input type="checkbox" id="master"></th>
+            <th class="text-white">اسم الدور</th>
+            <th class="text-white">نطاق الوصول</th>
+            <th class="text-white">عدد الصلاحيات</th>
+            <th class="text-white">المشرفين</th>
+            <th class="text-white">الحالة</th>
+            <th class="text-white">تحكم</th>
+        </x-list.card-body>
+    </x-list.card>
 
-    <x-list.card-body :responsive="true">
-        <th class="text-white"><input type="checkbox" id="master"></th>
-        <th class="text-white">اسم الدور</th>
-        <th class="text-white">نطاق الوصول</th>
-        <th class="text-white">عدد الصلاحيات</th>
-        <th class="text-white">المشرفين</th>
-        <th class="text-white">الحالة</th>
-        <th class="text-white">تحكم</th>
-    </x-list.card-body>
+    <x-list.modal name="الأدوار والصلاحيات" :save_button="true"></x-list.modal>
 @endsection
 
 @push('admin_js')
@@ -28,7 +33,7 @@
         ];
 
         $(document).ready(function () {
-            $('#modal_content').closest('.modal-dialog').addClass('modal-xl');
+            $('#Modal .modal-dialog').removeClass('modal-lg').addClass('modal-xl');
         });
     </script>
     @include('layouts.admin.inc.ajax', ['url' => 'roles'])

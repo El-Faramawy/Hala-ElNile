@@ -22,18 +22,18 @@ class RoleService
         return DataTables::of($query)
             ->addColumn('panels_badge', function (Role $role): string {
                 if ($role->is_super_admin) {
-                    return '<span class="badge bg-danger">مدير عام (كافة الصلاحيات)</span>';
+                    return '<span class="badge badge-danger">مدير عام (كافة الصلاحيات)</span>';
                 }
 
                 $badges = [];
                 if ($role->can_access_admin) {
-                    $badges[] = '<span class="badge bg-primary">لوحة التحكم</span>';
+                    $badges[] = '<span class="badge badge-primary">لوحة التحكم</span>';
                 }
                 if ($role->can_access_accounting) {
-                    $badges[] = '<span class="badge bg-success">المنظومة المالية</span>';
+                    $badges[] = '<span class="badge badge-success">المنظومة المالية</span>';
                 }
 
-                return $badges !== [] ? implode(' ', $badges) : '<span class="badge bg-secondary">بدون وصول</span>';
+                return $badges !== [] ? implode(' ', $badges) : '<span class="badge badge-secondary">بدون وصول</span>';
             })
             ->addColumn('permissions_count', function (Role $role): string {
                 if ($role->is_super_admin) {
@@ -42,9 +42,9 @@ class RoleService
 
                 $count = count($role->permissions ?? []);
 
-                return '<span class="badge bg-info">'.$count.' صلاحية</span>';
+                return '<span class="badge badge-info">'.$count.' صلاحية</span>';
             })
-            ->addColumn('admins_count_badge', fn (Role $role): string => '<span class="badge bg-dark">'.($role->admins_count ?? 0).'</span>')
+            ->addColumn('admins_count_badge', fn (Role $role): string => '<span class="badge badge-dark">'.($role->admins_count ?? 0).'</span>')
             ->addColumn('status_badge', fn (Role $role): string => tableStatus((bool) $role->is_active))
             ->addColumn('action', fn (Role $role): string => tableAction($role->id, true, true))
             ->addColumn('checkbox', fn (Role $role): string => tableCheckbox($role->id))

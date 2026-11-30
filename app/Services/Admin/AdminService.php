@@ -46,10 +46,10 @@ class AdminService
             })
             ->addColumn('role_badge', function (Admin $admin): string {
                 if ($admin->role === null) {
-                    return '<span class="badge bg-danger">مدير عام</span>';
+                    return '<span class="badge badge-danger">مدير عام</span>';
                 }
 
-                $color = $admin->role->is_super_admin ? 'bg-danger' : 'bg-primary';
+                $color = $admin->role->is_super_admin ? 'badge-danger' : 'badge-primary';
 
                 return '<span class="badge '.$color.'">'.e($admin->role->name).'</span>';
             })
