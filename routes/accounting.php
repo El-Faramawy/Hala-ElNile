@@ -30,7 +30,7 @@ Route::prefix('accounting')->middleware('web')->group(function (): void {
     Route::post('post_login', [AuthController::class, 'login'])->name('accounting.post_login');
 
     // Authenticated Accounting Routes
-    Route::middleware('admin')->group(function (): void {
+    Route::middleware(['admin', 'admin.permission'])->group(function (): void {
         Route::get('/', [DashboardController::class, 'index'])->name('accounting.dashboard');
         Route::get('summary', [DashboardController::class, 'summary'])->name('accounting.summary');
 

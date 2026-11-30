@@ -53,12 +53,27 @@ class ContractTrackerService
 
     public function store(array $data): ContractTracker
     {
-        return $this->repository->create($data);
+        return $this->repository->create($this->syncStatusAndNotes($data));
     }
 
     public function update(ContractTracker $tracker, array $data): bool
     {
-        return $this->repository->update($tracker, $data);
+        return $this->repository->update($tracker, $this->syncStatusAndNotes($data));
+    }
+
+    /**
+     * Keep status_text and notes synchronized as a single unified field.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function syncStatusAndNotes(array $data): array
+    {
+        $notes = trim((string) ($data['notes'] ?? $data['status_text'] ?? ''));
+        $data['notes'] = $notes;
+        $data['status_text'] = $notes;
+
+        return $data;
     }
 
     public function delete(ContractTracker $tracker): bool

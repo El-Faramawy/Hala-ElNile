@@ -16,6 +16,10 @@
                         <input name="email" type="email" value="{{ admin()->user()->email }}" class="form-control" id="exampleInputEmail1" placeholder="البريد الإلكتروني" required>
                     </x-form.input>
 
+                    <x-form.input class="col-md-6 col-sm-12" title="رقم الهاتف" :required="false">
+                        <input name="phone" type="text" value="{{ admin()->user()->phone }}" class="form-control numbersOnly" placeholder="رقم الهاتف">
+                    </x-form.input>
+
                     <x-form.input class="col-md-6 col-sm-12" title="كلمة المرور (اتركها فارغة إذا لم ترغب بالتغيير)" :required="false">
                         <input type="password" name="password" class="form-control" placeholder="*******">
                     </x-form.input>

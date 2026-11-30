@@ -8,7 +8,7 @@ Route::prefix('admin')->middleware('web')->namespace('App\Http\Controllers\Admin
     Route::post('post_login', 'AuthController@login')->name('admin.post_login');
 
     // ******* after login *******
-    Route::group(['middleware' => 'admin'], function () {
+    Route::group(['middleware' => ['admin', 'admin.permission']], function () {
 
         Route::get('logout', 'AuthController@logout')->name('admin.logout');
 
@@ -22,6 +22,10 @@ Route::prefix('admin')->middleware('web')->namespace('App\Http\Controllers\Admin
         // ################################## Admins ##########################################
         Route::resource('admins', 'AdminController');
         Route::post('multi_delete_admins', 'AdminController@multiDelete')->name('admins.multiDelete');
+
+        // ################################## Roles & Permissions ##########################################
+        Route::resource('roles', 'RoleController');
+        Route::post('multi_delete_roles', 'RoleController@multiDelete')->name('roles.multiDelete');
 
         // ################################## Job Categories ##########################################
         Route::resource('job-categories', 'JobCategoryController');

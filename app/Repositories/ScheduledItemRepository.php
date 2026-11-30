@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Models\Admin;
 use App\Models\ScheduledItem;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,7 +16,7 @@ class ScheduledItemRepository
     public function getDataTableQuery(array $filters = []): Builder
     {
         $query = $this->model->newQuery()
-            ->with(['treasury', 'expenseType.expenseCategory', 'supplier'])
+            ->with(['treasury', 'expenseType.expenseCategory', 'supplier', 'admin'])
             ->orderByDesc('is_active')
             ->orderBy('next_due_date', 'asc');
 
@@ -109,5 +110,38 @@ class ScheduledItemRepository
         }
 
         $this->update($scheduledItem, $updatePayload);
+    }
+
+    public function syncAdminSalarySchedule(Admin $admin): void
+    {
+        $salary = (float) ($admin->monthly_salary ?? 0);
+        $existing = $this->model->newQuery()->where('admin_id', $admin->id)->first();
+
+        if ($salary <= 0) {
+            if ($existing) {
+                $existing->update(['is_active' => false]);
+            }
+
+            return;
+        }
+
+        $payload = [
+            'title' => 'راتب شهري: '.$admin->name,
+            'type' => 'expense',
+            'frequency' => 'monthly',
+            'amount' => $salary,
+            'currency' => $admin->salary_currency ?: 'EGP',
+            'admin_id' => $admin->id,
+            'is_active' => true,
+        ];
+
+        if ($existing) {
+            $existing->update($payload);
+
+            return;
+        }
+
+        $payload['next_due_date'] = now()->endOfMonth()->toDateString();
+        $this->model->create($payload);
     }
 }

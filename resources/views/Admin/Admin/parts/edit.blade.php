@@ -14,6 +14,17 @@
             <input type="text" class="form-control form-control-solid numbersOnly" placeholder="رقم الهاتف" name="phone" value="{{$admin->phone}}"/>
         </x-form.input>
 
+        <x-form.input class="col-md-7 col-sm-12" title="الراتب الشهري (اختياري - يُضاف تلقائياً للدفعات المجدولة)" :required="false">
+            <input type="number" step="0.01" min="0" class="form-control form-control-solid" placeholder="0.00" name="monthly_salary" value="{{$admin->monthly_salary}}"/>
+        </x-form.input>
+
+        <x-form.input class="col-md-5 col-sm-12" title="عملة الراتب" :required="false">
+            <select name="salary_currency" class="form-control form-control-solid">
+                <option value="EGP" {{ ($admin->salary_currency ?? 'EGP') === 'EGP' ? 'selected' : '' }}>جنيه مصري (EGP)</option>
+                <option value="EUR" {{ $admin->salary_currency === 'EUR' ? 'selected' : '' }}>يورو (€ EUR)</option>
+            </select>
+        </x-form.input>
+
         <x-form.input class="col-sm-12" title="كلمة المرور" :required="false">
             <input type="password" class="form-control form-control-solid" placeholder="كلمة المرور" name="password" value=""/>
         </x-form.input>

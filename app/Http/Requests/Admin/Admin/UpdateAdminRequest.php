@@ -35,6 +35,8 @@ class UpdateAdminRequest extends FormRequest
                 'max:20',
                 Rule::unique('admins', 'phone')->ignore($adminId),
             ],
+            'monthly_salary' => ['nullable', 'numeric', 'min:0'],
+            'salary_currency' => ['nullable', 'in:EGP,EUR'],
             'password' => ['nullable', 'string', 'min:6'],
         ];
     }

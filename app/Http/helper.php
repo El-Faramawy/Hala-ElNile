@@ -26,6 +26,21 @@ if (! function_exists('admin')) {
     }
 }
 
+if (! function_exists('adminCan')) {
+    /**
+     * Check whether the currently authenticated admin has a given RBAC permission.
+     */
+    function adminCan(string $permission): bool
+    {
+        $currentAdmin = admin()->user();
+        if (! $currentAdmin instanceof App\Models\Admin) {
+            return false;
+        }
+
+        return $currentAdmin->hasPermission($permission);
+    }
+}
+
 if (! function_exists('get_file')) {
     /**
      * Resolve public or storage asset URL with fallback to default image.

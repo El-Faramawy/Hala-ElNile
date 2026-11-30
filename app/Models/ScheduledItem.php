@@ -28,6 +28,7 @@ class ScheduledItem extends Model
         'treasury_id',
         'expense_type_id',
         'supplier_id',
+        'admin_id',
         'notes',
         'is_active',
     ];
@@ -55,5 +56,10 @@ class ScheduledItem extends Model
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);
+    }
+
+    public function admin(): BelongsTo
+    {
+        return $this->belongsTo(Admin::class);
     }
 }

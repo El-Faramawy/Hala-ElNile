@@ -1,3 +1,16 @@
+@php
+    $instructionOptions = [
+        'بانتظار الاعتماد',
+        'تم استلام وفحص أوراق الملف بنجاح',
+        'تم التقديم بنظام فلوتسي (Decreto Flussi) وجاري المراجعة',
+        'تم إصدار الموافقة الأمنية (Nulla Osta) بنجاح',
+        'تم حجز موعد البصمة واستلام التأشيرة من السفارة الإيطالية',
+        'تم تجهيز تذكرة السفر والاستقبال بمطار إيطاليا',
+    ];
+    $currentNotes = trim((string) ($contractTracker->notes ?: $contractTracker->status_text ?: 'بانتظار الاعتماد'));
+    $isCustomNotes = ! in_array($currentNotes, $instructionOptions, true);
+@endphp
+
 <form id="form" method="POST" action="{{ route('contract-trackers.update', $contractTracker->id) }}">
     @csrf
     @method('PUT')
@@ -6,7 +19,7 @@
             <div class="col-12 mb-3">
                 <div class="alert alert-info py-2 px-3 small d-flex justify-content-between align-items-center mb-0">
                     <span>
-                        <i class="fa fa-info-circle mr-1"></i> هذه المعاملة مرتبطة بطلب توظيف رسمي برقم: 
+                        <i class="fa fa-info-circle mr-1"></i> هذه المعاملة مرتبطة بطلب توظيف رسمي برقم:
                         <strong class="font-monospace">#{{ $contractTracker->jobApplication?->code ?? $contractTracker->job_application_id }}</strong>
                     </span>
                     <span class="badge badge-primary px-2 py-1">معتمد من الموقع</span>
@@ -44,24 +57,22 @@
             </select>
         </x-form.input>
 
-        <x-form.input class="col-12" title="نص رسالة الحالة (يظهر للعميل عند الاستعلام)" :required="true">
-            <input type="text" class="form-control form-control-solid" placeholder="نص الحالة" name="status_text" value="{{ $contractTracker->status_text }}" required/>
+        <x-form.input class="col-12" title="تعليمات وإرشادات لصاحب العقد (تظهر للعميل عند الاستعلام)" :required="true">
+            <select id="editContractInstructionPreset" class="form-control form-control-solid mb-2">
+                @foreach($instructionOptions as $option)
+                    <option value="{{ $option }}" {{ ! $isCustomNotes && $currentNotes === $option ? 'selected' : '' }}>{{ $option }}</option>
+                @endforeach
+                <option value="__other__" {{ $isCustomNotes ? 'selected' : '' }}>أخرى (إدخال يدوي - مثل الإلغاء أو تعليمات خاصة)</option>
+            </select>
+            <textarea class="form-control form-control-solid {{ $isCustomNotes ? '' : 'd-none' }}" id="editContractNotesInput" name="notes" rows="2" placeholder="اكتب التعليمات أو سبب الإلغاء يدوياً..." required>{{ $currentNotes }}</textarea>
         </x-form.input>
 
         <x-form.input class="col-md-6 col-sm-12" title="تاريخ صدور المعاملة" :required="false">
             <input type="date" class="form-control form-control-solid" name="issue_date" value="{{ $contractTracker->issue_date?->format('Y-m-d') }}"/>
         </x-form.input>
 
-        <x-form.input class="col-md-6 col-sm-12" title="موعد وتفاصيل السفارة (إن وجد)" :required="false">
-            <input type="text" class="form-control form-control-solid" placeholder="موعد السفارة" name="embassy_appointment" value="{{ $contractTracker->embassy_appointment }}"/>
-        </x-form.input>
-
-        <x-form.input class="col-12" title="تفاصيل رحلة الطيران والاستقبال" :required="false">
-            <textarea class="form-control form-control-solid" rows="2" name="flight_details">{{ $contractTracker->flight_details }}</textarea>
-        </x-form.input>
-
-        <x-form.input class="col-12" title="تعليمات وإرشادات لصاحب العقد" :required="false">
-            <textarea class="form-control form-control-solid" rows="2" name="notes">{{ $contractTracker->notes }}</textarea>
+        <x-form.input class="col-md-6 col-sm-12" title="موعد السفر" :required="false">
+            <input type="text" class="form-control form-control-solid" placeholder="مثال: 15 نوفمبر 2026" name="embassy_appointment" value="{{ $contractTracker->embassy_appointment }}"/>
         </x-form.input>
 
         <x-form.input class="col-md-6 col-sm-12" title="الحالة" :required="true">
@@ -72,3 +83,16 @@
         </x-form.input>
     </div>
 </form>
+
+<script>
+    (function() {
+        $('#editContractInstructionPreset').on('change', function() {
+            var val = $(this).val();
+            if (val === '__other__') {
+                $('#editContractNotesInput').removeClass('d-none').focus();
+            } else {
+                $('#editContractNotesInput').addClass('d-none').val(val);
+            }
+        });
+    })();
+</script>

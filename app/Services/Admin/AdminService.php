@@ -6,13 +6,18 @@ namespace App\Services\Admin;
 
 use App\Models\Admin;
 use App\Repositories\AdminRepository;
+use App\Repositories\ScheduledItemRepository;
 use DomainException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\DataTables;
 
 class AdminService
 {
-    public function __construct(protected AdminRepository $repository) {}
+    public function __construct(
+        protected AdminRepository $repository,
+        protected ScheduledItemRepository $scheduledItemRepository
+    ) {}
 
     public function getDataTable(): JsonResponse
     {
@@ -20,6 +25,16 @@ class AdminService
         $query = $this->repository->getDataTableQuery($currentAdminId);
 
         return DataTables::of($query)
+            ->addColumn('salary_formatted', function (Admin $admin): string {
+                $salary = (float) ($admin->monthly_salary ?? 0);
+                if ($salary <= 0) {
+                    return '<span class="text-muted">—</span>';
+                }
+
+                $symbol = ($admin->salary_currency ?? 'EGP') === 'EUR' ? '€' : 'ج.م';
+
+                return '<span class="badge badge-light border text-primary font-weight-bold px-2 py-1">'.number_format($salary, 2).' '.$symbol.'</span>';
+            })
             ->addColumn('action', fn (Admin $admin): string => tableAction($admin->id, true, true))
             ->addColumn('checkbox', fn (Admin $admin): string => tableCheckbox($admin->id))
             ->escapeColumns([])
@@ -28,7 +43,12 @@ class AdminService
 
     public function store(array $data): Admin
     {
-        return $this->repository->create($data);
+        return DB::transaction(function () use ($data): Admin {
+            $admin = $this->repository->create($data);
+            $this->scheduledItemRepository->syncAdminSalarySchedule($admin);
+
+            return $admin;
+        });
     }
 
     public function update(Admin $admin, array $data): bool
@@ -37,7 +57,13 @@ class AdminService
             unset($data['password']);
         }
 
-        return $this->repository->update($admin, $data);
+        return DB::transaction(function () use ($admin, $data): bool {
+            $updated = $this->repository->update($admin, $data);
+            $admin->refresh();
+            $this->scheduledItemRepository->syncAdminSalarySchedule($admin);
+
+            return $updated;
+        });
     }
 
     public function delete(Admin $admin): bool

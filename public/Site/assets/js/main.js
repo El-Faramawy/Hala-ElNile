@@ -811,17 +811,13 @@ document.addEventListener('DOMContentLoaded', function () {
               </div>
             </div>
 
-            <div class="alert alert-info border-0 rounded-3 d-flex align-items-center gap-3 mb-3">
+            <div class="alert alert-info border-0 rounded-3 d-flex align-items-center gap-3 mb-0">
               <i class="fa-solid fa-circle-info fs-3 text-primary"></i>
               <div>
-                <strong class="d-block text-dark">الحالة الحالية:</strong>
-                <span class="text-secondary">${found.status_text}</span>
+                <strong class="d-block text-dark">تعليمات وإرشادات لصاحب العقد:</strong>
+                <span class="text-secondary">${found.notes || found.status_text || 'بانتظار الاعتماد'}</span>
+                ${found.embassy_appointment ? `<div class="mt-2 text-dark"><strong>موعد السفر:</strong> ${found.embassy_appointment}</div>` : ''}
               </div>
-            </div>
-
-            <div class="p-3 bg-light rounded-3 small">
-              <strong>ملاحظات ومواعيد السفر:</strong>
-              <p class="text-muted mb-0 mt-1">${found.notes || 'أوراقك مكتملة بنجاح وملفك مسجل رسمياً عبر البوابة الإيطالية.'} ${found.embassy_appointment ? `<br><strong>موعد السفارة:</strong> ${found.embassy_appointment}` : ''} ${found.flight_details ? `<br><strong>تفاصيل الرحلة:</strong> ${found.flight_details}` : ''}</p>
             </div>
           </div>
         `;

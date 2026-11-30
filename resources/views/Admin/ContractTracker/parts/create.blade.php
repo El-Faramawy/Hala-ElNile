@@ -31,24 +31,25 @@
             </select>
         </x-form.input>
 
-        <x-form.input class="col-12" title="نص رسالة الحالة (يظهر للعميل عند الاستعلام)" :required="true">
-            <input type="text" class="form-control form-control-solid" placeholder="مثال: تم إصدار الموافقة الأمنية (Nulla Osta) بنجاح" name="status_text" required/>
+        <x-form.input class="col-12" title="تعليمات وإرشادات لصاحب العقد (تظهر للعميل عند الاستعلام)" :required="true">
+            <select id="contractInstructionPreset" class="form-control form-control-solid mb-2">
+                <option value="بانتظار الاعتماد">بانتظار الاعتماد</option>
+                <option value="تم استلام وفحص أوراق الملف بنجاح">تم استلام وفحص أوراق الملف بنجاح</option>
+                <option value="تم التقديم بنظام فلوتسي (Decreto Flussi) وجاري المراجعة">تم التقديم بنظام فلوتسي (Decreto Flussi) وجاري المراجعة</option>
+                <option value="تم إصدار الموافقة الأمنية (Nulla Osta) بنجاح">تم إصدار الموافقة الأمنية (Nulla Osta) بنجاح</option>
+                <option value="تم حجز موعد البصمة واستلام التأشيرة من السفارة الإيطالية">تم حجز موعد البصمة واستلام التأشيرة من السفارة الإيطالية</option>
+                <option value="تم تجهيز تذكرة السفر والاستقبال بمطار إيطاليا">تم تجهيز تذكرة السفر والاستقبال بمطار إيطاليا</option>
+                <option value="__other__">أخرى (إدخال يدوي - مثل الإلغاء أو تعليمات خاصة)</option>
+            </select>
+            <textarea class="form-control form-control-solid d-none" id="contractNotesInput" name="notes" rows="2" placeholder="اكتب التعليمات أو سبب الإلغاء يدوياً..." required>بانتظار الاعتماد</textarea>
         </x-form.input>
 
         <x-form.input class="col-md-6 col-sm-12" title="تاريخ صدور المعاملة" :required="false">
             <input type="date" class="form-control form-control-solid" name="issue_date"/>
         </x-form.input>
 
-        <x-form.input class="col-md-6 col-sm-12" title="موعد وتفاصيل السفارة (إن وجد)" :required="false">
-            <input type="text" class="form-control form-control-solid" placeholder="مثال: 15 نوفمبر 2026 - السفارة الإيطالية بجاردن سيتي" name="embassy_appointment"/>
-        </x-form.input>
-
-        <x-form.input class="col-12" title="تفاصيل رحلة الطيران والاستقبال" :required="false">
-            <textarea class="form-control form-control-solid" rows="2" placeholder="بيانات الرحلة ومندوب الاستقبال بمطار روما أو ميلانو..." name="flight_details"></textarea>
-        </x-form.input>
-
-        <x-form.input class="col-12" title="تعليمات وإرشادات لصاحب العقد" :required="false">
-            <textarea class="form-control form-control-solid" rows="2" placeholder="المستندات المطلوبة إحضارها، تعليمات البصمة..." name="notes"></textarea>
+        <x-form.input class="col-md-6 col-sm-12" title="موعد السفر" :required="false">
+            <input type="text" class="form-control form-control-solid" placeholder="مثال: 15 نوفمبر 2026" name="embassy_appointment"/>
         </x-form.input>
 
         <x-form.input class="col-md-6 col-sm-12" title="الحالة" :required="true">
@@ -59,3 +60,16 @@
         </x-form.input>
     </div>
 </form>
+
+<script>
+    (function() {
+        $('#contractInstructionPreset').on('change', function() {
+            var val = $(this).val();
+            if (val === '__other__') {
+                $('#contractNotesInput').removeClass('d-none').val('').focus();
+            } else {
+                $('#contractNotesInput').addClass('d-none').val(val);
+            }
+        });
+    })();
+</script>

@@ -222,9 +222,11 @@
         });
 
         $('#applyFilterBtn').on('click', function() {
+            $('.period-btn').removeClass('active btn-primary').addClass('btn-outline-primary');
             if ($('#dateFrom').val() || $('#dateTo').val()) {
-                $('.period-btn').removeClass('active btn-primary').addClass('btn-outline-primary');
                 $('#selectedPeriod').val('custom');
+            } else {
+                $('#selectedPeriod').val('all');
             }
             fetchSummary();
         });

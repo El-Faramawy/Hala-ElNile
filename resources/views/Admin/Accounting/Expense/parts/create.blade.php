@@ -5,6 +5,8 @@
     $prefillCurrency = $scheduledItem?->currency ?? 'EGP';
     $prefillAmount = $scheduledItem?->amount ?? '';
     $prefillSupplierId = $scheduledItem?->supplier_id;
+    $prefillAdminId = $scheduledItem?->admin_id;
+    $prefillBeneficiary = $prefillAdminId ? 'admin' : ($prefillSupplierId ? 'supplier' : 'none');
     $prefillOtherDetails = $scheduledItem?->title ?? '';
     $prefillNotes = $scheduledItem ? ($scheduledItem->notes ?: $scheduledItem->title) : '';
 @endphp
@@ -94,15 +96,15 @@
             <label class="form-label font-weight-bold">المستفيد من المصروف</label>
             <div class="d-flex align-items-center mb-2" style="gap: 20px;">
                 <label class="custom-control custom-radio">
-                    <input type="radio" class="custom-control-input" name="expense_beneficiary" value="none" {{ $prefillSupplierId ? '' : 'checked' }}>
+                    <input type="radio" class="custom-control-input" name="expense_beneficiary" value="none" {{ $prefillBeneficiary === 'none' ? 'checked' : '' }}>
                     <span class="custom-control-label font-weight-bold">مصروف عام</span>
                 </label>
                 <label class="custom-control custom-radio">
-                    <input type="radio" class="custom-control-input" name="expense_beneficiary" value="admin">
+                    <input type="radio" class="custom-control-input" name="expense_beneficiary" value="admin" {{ $prefillBeneficiary === 'admin' ? 'checked' : '' }}>
                     <span class="custom-control-label font-weight-bold">موظف (راتب / سلفة)</span>
                 </label>
                 <label class="custom-control custom-radio">
-                    <input type="radio" class="custom-control-input" name="expense_beneficiary" value="supplier" {{ $prefillSupplierId ? 'checked' : '' }}>
+                    <input type="radio" class="custom-control-input" name="expense_beneficiary" value="supplier" {{ $prefillBeneficiary === 'supplier' ? 'checked' : '' }}>
                     <span class="custom-control-label font-weight-bold">مورد / جهة خارجية</span>
                 </label>
                 <label class="custom-control custom-radio">
@@ -113,12 +115,14 @@
         </div>
 
         <!-- Admin Select -->
-        <div class="col-md-12 mb-3 d-none" id="adminSelectWrap">
+        <div class="col-md-12 mb-3 {{ $prefillBeneficiary === 'admin' ? '' : 'd-none' }}" id="adminSelectWrap">
             <label class="form-label font-weight-bold">اختيار الموظف</label>
             <select name="admin_id" class="form-control select2-basic" id="adminSelect">
                 <option value="">-- اختر الموظف --</option>
                 @foreach($admins as $adminUser)
-                    <option value="{{ $adminUser->id }}">{{ $adminUser->name }} ({{ $adminUser->phone ?? 'بدون هاتف' }})</option>
+                    <option value="{{ $adminUser->id }}" {{ (int) $prefillAdminId === (int) $adminUser->id ? 'selected' : '' }}>
+                        {{ $adminUser->name }} ({{ $adminUser->phone ?? 'بدون هاتف' }})
+                    </option>
                 @endforeach
             </select>
         </div>

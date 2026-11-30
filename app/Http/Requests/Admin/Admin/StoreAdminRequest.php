@@ -22,6 +22,8 @@ class StoreAdminRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:admins,email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:20', 'unique:admins,phone'],
+            'monthly_salary' => ['nullable', 'numeric', 'min:0'],
+            'salary_currency' => ['nullable', 'in:EGP,EUR'],
             'password' => ['required', 'string', 'min:6'],
         ];
     }

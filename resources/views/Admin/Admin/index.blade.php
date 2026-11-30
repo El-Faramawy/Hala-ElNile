@@ -10,6 +10,7 @@
         <th class="text-white">الاسم</th>
         <th class="text-white">البريد الالكترونى</th>
         <th class="text-white">رقم الهاتف</th>
+        <th class="text-white">الراتب الشهري</th>
         <th class="text-white">تحكم</th>
     </x-list.card-body>
 </x-list.card>
@@ -25,6 +26,7 @@
             {data: 'name', name: 'name'},
             {data: 'email', name: 'email'},
             {data: 'phone', name: 'phone'},
+            {data: 'salary_formatted', name: 'monthly_salary'},
             {data: 'action', name: 'action', orderable: false, searchable: false},
         ];
     </script>

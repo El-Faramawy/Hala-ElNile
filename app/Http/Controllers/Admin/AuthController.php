@@ -24,9 +24,34 @@ class AuthController extends Controller
     public function login(LoginRequest $request): JsonResponse
     {
         if (admin()->attempt($request->validated())) {
-            $redirectUrl = $request->routeIs('accounting.post_login') || str_contains($request->header('referer', ''), 'accounting')
-                ? route('accounting.dashboard')
-                : route('admin.home');
+            $currentAdmin = admin()->user();
+
+            if ($currentAdmin && ! $currentAdmin->is_active) {
+                admin()->logout();
+
+                return response()->json([
+                    'errors' => ['تم إيقاف هذا الحساب، يرجى التواصل مع الإدارة.'],
+                ], 422);
+            }
+
+            if ($currentAdmin && ! $currentAdmin->canAccessAdminPanel() && ! $currentAdmin->canAccessAccountingPanel()) {
+                admin()->logout();
+
+                return response()->json([
+                    'errors' => ['ليس لديك صلاحية الدخول إلى لوحة التحكم أو المنظومة المالية.'],
+                ], 422);
+            }
+
+            $wantsAccounting = $request->routeIs('accounting.post_login')
+                || str_contains($request->header('referer', ''), 'accounting');
+
+            if ($wantsAccounting && $currentAdmin?->canAccessAccountingPanel()) {
+                $redirectUrl = route('accounting.dashboard');
+            } elseif ($currentAdmin?->canAccessAdminPanel()) {
+                $redirectUrl = route('admin.home');
+            } else {
+                $redirectUrl = route('accounting.dashboard');
+            }
 
             return response()->json([
                 'message' => 'تم تسجيل الدخول بنجاح',

@@ -78,6 +78,9 @@ class ScheduledItemService
                 if ($item->supplier) {
                     $details[] = '<span class="badge badge-secondary">مورد: '.e($item->supplier->name).'</span>';
                 }
+                if ($item->admin) {
+                    $details[] = '<span class="badge badge-info">موظف: '.e($item->admin->name).'</span>';
+                }
                 if ($item->treasury) {
                     $details[] = '<span class="badge badge-light border text-primary">'.e($item->treasury->name).'</span>';
                 }

@@ -29,6 +29,12 @@ class UpdateProfileRequest extends FormRequest
                 'max:255',
                 Rule::unique('admins', 'email')->ignore($adminId),
             ],
+            'phone' => [
+                'nullable',
+                'string',
+                'max:20',
+                Rule::unique('admins', 'phone')->ignore($adminId),
+            ],
             'password' => ['nullable', 'string', 'min:6', 'same:confirm_password'],
             'confirm_password' => ['nullable', 'required_with:password'],
         ];
