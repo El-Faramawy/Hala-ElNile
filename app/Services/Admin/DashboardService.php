@@ -34,7 +34,7 @@ class DashboardService
             'total_messages' => ContactMessage::count(),
             'total_faqs' => Faq::count(),
             'recent_applications' => JobApplication::with(['job', 'city'])->latest()->take(5)->get(),
-            'recent_messages' => ContactMessage::with('city')->latest()->take(5)->get(),
+            'recent_messages' => ContactMessage::with('city')->where('is_read', false)->latest()->take(5)->get(),
         ];
     }
 }

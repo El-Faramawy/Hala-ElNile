@@ -10,6 +10,7 @@ use Illuminate\Validation\ValidationException;
 use App\Exceptions\BusinessException;
 use Illuminate\Auth\AuthenticationException;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -77,9 +78,29 @@ return Application::configure(basePath: dirname(__DIR__))
             );
         });
 
-        // Catch-all for unhandled exceptions — return raw error in test/debug env
+        // Handle HTTP exceptions (e.g. 403 Forbidden, 404 Not Found) properly
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request): ?JsonResponse {
+            if ($request->expectsJson() || $request->ajax()) {
+                $message = $e->getMessage() ?: ($e->getStatusCode() === 403 ? 'ليس لديك صلاحيات للقيام بهذا الإجراء' : __('messages.general.server_error'));
+
+                return new JsonResponse(
+                    [
+                        'code' => $e->getStatusCode(),
+                        'message' => $message,
+                        'errors' => [$message],
+                        'data' => null,
+                        'messages' => [],
+                    ],
+                    $e->getStatusCode()
+                );
+            }
+
+            return null;
+        });
+
+        // Catch-all for unhandled exceptions — return JSON only for API/AJAX requests
         $exceptions->render(function (Throwable $e, Request $request): ?JsonResponse {
-            if ($request->expectsJson() || $request->is('*')) {
+            if ($request->expectsJson() || $request->ajax() || $request->is('api/*')) {
                 Log::error('Unhandled exception', [
                     'exception' => $e,
                     'url' => $request->fullUrl(),

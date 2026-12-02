@@ -30,22 +30,30 @@
                         </p>
                     </div>
                     <div class="d-flex flex-wrap align-items-center mt-3 mt-md-0" style="gap: 8px;">
-                        <a href="{{ route('job-categories.index') }}" class="quick-action-btn quick-action-primary">
-                            <i class="fe fe-grid"></i>
-                            <span>أقسام الوظائف</span>
-                        </a>
-                        <a href="{{ route('cities.index') }}" class="quick-action-btn quick-action-light">
-                            <i class="fe fe-map"></i>
-                            <span>المحافظات والمدن</span>
-                        </a>
-                        <a href="{{ route('faqs.index') }}" class="quick-action-btn quick-action-light">
-                            <i class="fe fe-help-circle"></i>
-                            <span>الأسئلة الشائعة</span>
-                        </a>
-                        <a href="{{ route('settings.index') }}" class="quick-action-btn quick-action-light">
-                            <i class="fe fe-settings"></i>
-                            <span>الإعدادات</span>
-                        </a>
+                        @if(adminCan('contract_trackers.view'))
+                            <a href="{{ route('contract-trackers.index') }}" class="quick-action-btn quick-action-primary">
+                                <i class="fe fe-check-circle"></i>
+                                <span>العقود المتاحة</span>
+                            </a>
+                        @endif
+                        @if(adminCan('job_applications.view'))
+                            <a href="{{ route('job-applications.index') }}" class="quick-action-btn quick-action-light">
+                                <i class="fe fe-file-text"></i>
+                                <span>طلبات التوظيف</span>
+                            </a>
+                        @endif
+                        @if(adminCan('jobs.view'))
+                            <a href="{{ route('jobs.index') }}" class="quick-action-btn quick-action-light">
+                                <i class="fe fe-briefcase"></i>
+                                <span>فرص العمل المتاحة</span>
+                            </a>
+                        @endif
+                        @if(adminCan('contact_messages.view'))
+                            <a href="{{ route('contact-messages.index') }}" class="quick-action-btn quick-action-light">
+                                <i class="fe fe-mail"></i>
+                                <span>رسائل العملاء</span>
+                            </a>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -54,6 +62,7 @@
 
     <!-- Top 4 KPI Cards -->
     <div class="row">
+        @if(adminCan('jobs.view'))
         <!-- Total Jobs -->
         <div class="col-sm-6 col-lg-3">
             <div class="kpi-card p-4">
@@ -74,7 +83,9 @@
                 </div>
             </div>
         </div>
+        @endif
 
+        @if(adminCan('job_applications.view'))
         <!-- Total Applications -->
         <div class="col-sm-6 col-lg-3">
             <div class="kpi-card p-4">
@@ -95,7 +106,9 @@
                 </div>
             </div>
         </div>
+        @endif
 
+        @if(adminCan('contract_trackers.view'))
         <!-- Contract Trackers -->
         <div class="col-sm-6 col-lg-3">
             <div class="kpi-card p-4">
@@ -116,7 +129,9 @@
                 </div>
             </div>
         </div>
+        @endif
 
+        @if(adminCan('travelers.view'))
         <!-- Total Travelers -->
         <div class="col-sm-6 col-lg-3">
             <div class="kpi-card p-4">
@@ -137,10 +152,12 @@
                 </div>
             </div>
         </div>
+        @endif
     </div>
 
     <!-- Secondary Stats Row -->
     <div class="row mt-3">
+        @if(adminCan('job_categories.view'))
         <!-- Job Categories -->
         <div class="col-sm-6 col-lg-3">
             <div class="kpi-card p-3">
@@ -155,7 +172,9 @@
                 </div>
             </div>
         </div>
+        @endif
 
+        @if(adminCan('cities.view'))
         <!-- Cities -->
         <div class="col-sm-6 col-lg-3">
             <div class="kpi-card p-3">
@@ -170,7 +189,9 @@
                 </div>
             </div>
         </div>
+        @endif
 
+        @if(adminCan('contact_messages.view'))
         <!-- Contact Inquiries -->
         <div class="col-sm-6 col-lg-3">
             <a href="{{ route('contact-messages.index') }}" class="text-decoration-none d-block">
@@ -187,7 +208,9 @@
                 </div>
             </a>
         </div>
+        @endif
 
+        @if(adminCan('admins.view'))
         <!-- Admins -->
         <div class="col-sm-6 col-lg-3">
             <div class="kpi-card p-3">
@@ -202,10 +225,12 @@
                 </div>
             </div>
         </div>
+        @endif
     </div>
 
     <!-- Recent Data Tables Row -->
     <div class="row mt-4">
+        @if(adminCan('job_applications.view'))
         <!-- Recent Applications -->
         <div class="col-lg-7 mb-4">
             <div class="card shadow-sm border-0 rounded-3">
@@ -260,13 +285,15 @@
                 </div>
             </div>
         </div>
+        @endif
 
+        @if(adminCan('contact_messages.view'))
         <!-- Recent Contact Messages -->
         <div class="col-lg-5 mb-4">
             <div class="card shadow-sm border-0 rounded-3">
                 <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3">
                     <h6 class="fw-bold text-dark mb-0">
-                        <i class="fe fe-mail text-success me-1"></i> أحدث استفسارات العملاء
+                        <i class="fe fe-mail text-success me-1"></i> أحدث استفسارات العملاء (غير المقروءة)
                     </h6>
                     <a href="{{ route('contact-messages.index') }}" class="badge bg-soft-info text-info text-decoration-none">
                         رسائل الموقع <i class="fe fe-arrow-left ms-1"></i>
@@ -288,10 +315,11 @@
                             <div class="small text-secondary">{{ Str::limit($msg->message, 90) }}</div>
                         </div>
                     @empty
-                        <div class="text-center text-muted py-4">لا توجد رسائل واردة حالياً.</div>
+                        <div class="text-center text-muted py-4">لا توجد رسائل غير مقروءة حالياً.</div>
                     @endforelse
                 </div>
             </div>
         </div>
+        @endif
     </div>
 @endsection
