@@ -2,6 +2,7 @@
      Floating Quick CTA Menu (Left WhatsApp + Right Side Above Back-To-Top)
      ========================================================================== -->
 @php
+  $settings = $settings ?? setting();
   $egyptWa = !empty($settings?->whatsapp) ? ltrim(preg_replace('/[^0-9]/', '', $settings->whatsapp), '0') : '';
   $egyptPhone = !empty($settings?->phone) ? preg_replace('/\s+/', '', $settings->phone) : '';
   $egyptEmail = $settings?->email ?? '';

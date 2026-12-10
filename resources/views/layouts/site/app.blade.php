@@ -73,7 +73,7 @@
   <x-site.modals :cities="$cities ?? []" />
 
   <!-- Floating WhatsApp & Back to Top -->
-  <x-site.floating-buttons />
+  <x-site.floating-buttons :settings="$settings ?? null" />
 
   <!-- Shared Global Config -->
   <script>
