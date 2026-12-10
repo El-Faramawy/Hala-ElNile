@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
             FaqSeeder::class,
             JobApplicationSeeder::class,
             ContactMessageSeeder::class,
+            ItalyContactSettingSeeder::class,
         ]);
     }
 }
