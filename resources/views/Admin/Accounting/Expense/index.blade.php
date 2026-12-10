@@ -145,6 +145,18 @@
             <th class="text-white">الخزينة المنصرف منها</th>
             <th class="text-white">صورة الوصل</th>
             <th class="text-white">تحكم</th>
+            <x-slot name="footer">
+                <tfoot class="bg-light font-weight-bold">
+                    <tr>
+                        <td colspan="4" class="text-left">الإجمالي:</td>
+                        <td class="text-danger text-nowrap" id="expenseTotalCell">
+                            <div id="expenseTotalEgp">0.00 ج.م</div>
+                            <div id="expenseTotalEur">0.00 €</div>
+                        </td>
+                        <td colspan="4"></td>
+                    </tr>
+                </tfoot>
+            </x-slot>
         </x-list.card-body>
     </x-list.card>
 
@@ -256,6 +268,15 @@
             // Auto-reload when dropdown filter changes (single debounced request)
             $('#expenseFilterForm select').not('#filter_expense_category_id').off('change').on('change', function() {
                 reloadExpensesTable();
+            });
+
+            // Update footer totals on every DataTables AJAX response
+            $('#exportexample').on('xhr.dt', function (event, settings, json) {
+                if (!json || !json.totals) return;
+                var totalEgp = Number(json.totals.total_egp || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                var totalEur = Number(json.totals.total_eur || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                $('#expenseTotalEgp').text(totalEgp + ' ج.م');
+                $('#expenseTotalEur').text(totalEur + ' €');
             });
         });
     </script>

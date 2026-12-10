@@ -140,6 +140,21 @@
             <th class="text-white">صورة الوصل</th>
             <th class="text-white">حالة التحويل</th>
             <th class="text-white">تحكم</th>
+            <x-slot name="footer">
+                <tfoot class="bg-light font-weight-bold">
+                    <tr>
+                        <td colspan="4" class="text-left">الإجمالي:</td>
+                        <td class="text-success text-nowrap" id="revenueTotalCell">
+                            <div id="revenueTotalEgp">0.00 ج.م</div>
+                            <div id="revenueTotalEur" class="text-primary">0.00 €</div>
+                        </td>
+                        <td class="text-dark text-nowrap" id="revenueTotalEurEqCell">
+                            <div id="revenueTotalEurEquivalent">0.00 €</div>
+                        </td>
+                        <td colspan="4"></td>
+                    </tr>
+                </tfoot>
+            </x-slot>
         </x-list.card-body>
     </x-list.card>
 
@@ -459,6 +474,17 @@
                     $btn.prop('disabled', false).html('<i class="fe fe-check-circle ml-1"></i> تأكيد وتنفيذ التحويل');
                 }
             });
+        });
+
+        // Update footer totals on every DataTables AJAX response
+        $('#exportexample').on('xhr.dt', function (event, settings, json) {
+            if (!json || !json.totals) return;
+            var totalEgp = Number(json.totals.total_egp || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            var totalEur = Number(json.totals.total_eur || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            var totalEurEq = Number(json.totals.total_eur_equivalent || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            $('#revenueTotalEgp').text(totalEgp + ' ج.م');
+            $('#revenueTotalEur').text(totalEur + ' €');
+            $('#revenueTotalEurEquivalent').text(totalEurEq + ' €');
         });
     </script>
     @include('layouts.admin.inc.ajax', ['url' => 'revenues'])

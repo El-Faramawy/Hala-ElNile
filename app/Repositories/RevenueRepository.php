@@ -63,6 +63,28 @@ class RevenueRepository
         return $query;
     }
 
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array{total_egp: float, total_eur: float, total_eur_equivalent: float}
+     */
+    public function calculateFilteredTotals(array $filters = []): array
+    {
+        $baseQuery = $this->getDataTableQuery($filters)->setEagerLoads([])->reorder();
+
+        $totalsByCurrency = (clone $baseQuery)
+            ->selectRaw('received_currency, COALESCE(SUM(amount), 0) as total_amount')
+            ->groupBy('received_currency')
+            ->pluck('total_amount', 'received_currency');
+
+        $totalEurEquivalent = (float) ((clone $baseQuery)->sum('eur_equivalent') ?? 0);
+
+        return [
+            'total_egp' => (float) ($totalsByCurrency['EGP'] ?? 0),
+            'total_eur' => (float) ($totalsByCurrency['EUR'] ?? 0),
+            'total_eur_equivalent' => $totalEurEquivalent,
+        ];
+    }
+
     public function findById(int $id): ?Revenue
     {
         return $this->model->with(['treasury', 'contractTracker', 'supplier', 'conversion'])->find($id);

@@ -11,6 +11,7 @@
             <tbody>
 
             </tbody>
+            {{ $footer ?? '' }}
         </table>
 
     </div>

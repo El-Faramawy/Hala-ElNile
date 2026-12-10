@@ -104,6 +104,27 @@
                                     name="email" value="{{ $setting->email }}" />
                             </x-form.input>
 
+                            <div class="col-12 mt-3 mb-2">
+                                <h6 class="font-weight-bold text-success border-bottom pb-2">
+                                    <i class="fe fe-globe ml-1"></i> بيانات التواصل — فرع إيطاليا
+                                </h6>
+                            </div>
+
+                            <x-form.input class="col-md-4 col-sm-12" title="رقم الهاتف (فرع إيطاليا)" :required="false">
+                                <input type="text" class="form-control form-control-solid dir-ltr" placeholder="0039 380 1867 376"
+                                    name="italy_phone" value="{{ $setting->italy_phone }}" />
+                            </x-form.input>
+
+                            <x-form.input class="col-md-4 col-sm-12" title="رقم الواتساب (فرع إيطاليا)" :required="false">
+                                <input type="text" class="form-control form-control-solid dir-ltr" placeholder="0039 380 1867 376"
+                                    name="italy_whatsapp" value="{{ $setting->italy_whatsapp }}" />
+                            </x-form.input>
+
+                            <x-form.input class="col-md-4 col-sm-12" title="البريد الإلكتروني (فرع إيطاليا)" :required="false">
+                                <input type="email" class="form-control form-control-solid dir-ltr" placeholder="fayezroaydi24680@gmail.com"
+                                    name="italy_email" value="{{ $setting->italy_email }}" />
+                            </x-form.input>
+
                             <x-form.input class="col-md-6 col-sm-12" title="مواعيد العمل الرسمية" :required="false">
                                 <input type="text" class="form-control form-control-solid" placeholder="السبت - الخميس: 9:00 ص - 6:00 م"
                                     name="working_hours" value="{{ $setting->working_hours }}" />

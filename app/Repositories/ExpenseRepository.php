@@ -71,6 +71,25 @@ class ExpenseRepository
         return $query;
     }
 
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array{total_egp: float, total_eur: float}
+     */
+    public function calculateFilteredTotals(array $filters = []): array
+    {
+        $totalsByCurrency = $this->getDataTableQuery($filters)
+            ->setEagerLoads([])
+            ->reorder()
+            ->selectRaw('currency, COALESCE(SUM(amount), 0) as total_amount')
+            ->groupBy('currency')
+            ->pluck('total_amount', 'currency');
+
+        return [
+            'total_egp' => (float) ($totalsByCurrency['EGP'] ?? 0),
+            'total_eur' => (float) ($totalsByCurrency['EUR'] ?? 0),
+        ];
+    }
+
     public function findById(int $id): ?Expense
     {
         return $this->model->with(['expenseType', 'treasury', 'contractTracker', 'supplier', 'admin', 'conversion'])->find($id);

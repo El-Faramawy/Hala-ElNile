@@ -73,6 +73,38 @@
               </p>
             </div>
           </div>
+
+          @if(!empty($settings?->italy_phone) || !empty($settings?->italy_whatsapp) || !empty($settings?->italy_email))
+            <!-- Info 5: Italy Branch -->
+            <div class="contact-info-card reveal-on-scroll stagger-4 mt-3 border-success border-opacity-25">
+              <div class="contact-icon bg-success-subtle text-success">
+                <i class="fa-solid fa-earth-europe"></i>
+              </div>
+              <div class="w-100">
+                <h6 class="fw-bold text-dark mb-1">فرع شركتنا في إيطاليا</h6>
+                @if(!empty($settings?->italy_phone))
+                  <div class="small mb-1">
+                    <span class="text-muted">الهاتف: </span>
+                    <a href="tel:{{ preg_replace('/\s+/', '', $settings->italy_phone) }}" class="fw-bold text-success font-monospace dir-ltr d-inline-block">{{ $settings->italy_phone }}</a>
+                  </div>
+                @endif
+                @if(!empty($settings?->italy_email))
+                  <div class="small mb-2">
+                    <span class="text-muted">البريد: </span>
+                    <a href="mailto:{{ $settings->italy_email }}" class="text-muted dir-ltr d-inline-block">{{ $settings->italy_email }}</a>
+                  </div>
+                @endif
+                @if(!empty($settings?->italy_whatsapp))
+                  @php
+                    $italyWaNum = ltrim(preg_replace('/[^0-9]/', '', $settings->italy_whatsapp), '0');
+                  @endphp
+                  <a href="https://wa.me/{{ $italyWaNum }}?text=السلام%20عليكم،%20أود%20التواصل%20مع%20فرع%20إيطاليا%20بخصوص%20عقود%20العمل" target="_blank" rel="noopener noreferrer" class="btn btn-outline-success btn-sm rounded-pill">
+                    <i class="fa-brands fa-whatsapp me-1"></i> واتساب فرع إيطاليا
+                  </a>
+                @endif
+              </div>
+            </div>
+          @endif
         </div>
       </div>
 

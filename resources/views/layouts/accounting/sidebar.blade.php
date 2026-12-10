@@ -89,7 +89,7 @@
             @endif
         @endif
 
-        @if(adminCan('suppliers.view') || adminCan('treasuries.view') || adminCan('expense_categories.view') || adminCan('expense_types.view'))
+        @if(adminCan('suppliers.view') || adminCan('account_statements.view') || adminCan('treasuries.view') || adminCan('expense_categories.view') || adminCan('expense_types.view'))
             <li class="side-item side-item-category">
                 <div class="side-category-badge">
                     <i class="fe fe-layers side-category-icon"></i>
@@ -100,6 +100,13 @@
                 <x-sidebar-link href="{{ route('suppliers.index') }}">
                     <i class="fe fe-truck side-menu__icon"></i>
                     <span class="side-menu__label">الموردين والوكلاء</span>
+                </x-sidebar-link>
+            @endif
+
+            @if(adminCan('account_statements.view'))
+                <x-sidebar-link href="{{ route('accounting.statements.index') }}">
+                    <i class="fe fe-file-text side-menu__icon text-primary"></i>
+                    <span class="side-menu__label">كشف الحساب</span>
                 </x-sidebar-link>
             @endif
 

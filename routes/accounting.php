@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\Accounting\AccountStatementController;
 use App\Http\Controllers\Admin\Accounting\ContractFinancialController;
 use App\Http\Controllers\Admin\Accounting\ConversionController;
 use App\Http\Controllers\Admin\Accounting\DashboardController;
@@ -64,6 +65,9 @@ Route::prefix('accounting')->middleware('web')->group(function (): void {
         // Suppliers (الموردين والوكلاء)
         Route::post('multi_delete_suppliers', [SupplierController::class, 'multiDelete'])->name('suppliers.multiDelete');
         Route::resource('suppliers', SupplierController::class);
+
+        // Account Statements (كشف حساب الموردين والموظفين)
+        Route::get('account-statements', [AccountStatementController::class, 'index'])->name('accounting.statements.index');
 
         // Treasuries (الخزائن وحركة النقدية)
         Route::post('multi_delete_treasuries', [TreasuryController::class, 'multiDelete'])->name('treasuries.multiDelete');

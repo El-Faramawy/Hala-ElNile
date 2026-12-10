@@ -68,6 +68,7 @@ class RevenueService
     public function getDataTable(array $filters = []): JsonResponse
     {
         $query = $this->revenueRepository->getDataTableQuery($filters);
+        $totals = $this->revenueRepository->calculateFilteredTotals($filters);
 
         return DataTables::of($query)
             ->addColumn('checkbox', function (Revenue $revenue): string {
@@ -139,6 +140,7 @@ class RevenueService
                 return $printButton.tableAction($revenue->id, true, true);
             })
             ->escapeColumns([])
+            ->with('totals', $totals)
             ->make(true);
     }
 
