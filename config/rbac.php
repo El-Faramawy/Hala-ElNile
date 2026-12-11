@@ -46,6 +46,7 @@ return [
                 'expense_categories' => ['label' => 'تصنيفات المصروفات الرئيسية', 'actions' => ['view', 'create', 'edit', 'delete']],
                 'expense_types' => ['label' => 'أنواع وبنود المصروفات', 'actions' => ['view', 'create', 'edit', 'delete']],
                 'accounting_reports' => ['label' => 'التقارير المالية والأرباح', 'actions' => ['view']],
+                'profit_distributions' => ['label' => 'توزيع الأرباح للمشرفين', 'actions' => ['view', 'create', 'delete']],
             ],
         ],
     ],
@@ -85,6 +86,7 @@ return [
         'expense-categories' => 'expense_categories',
         'expense-types' => 'expense_types',
         'accounting.reports' => 'accounting_reports.view',
+        'accounting.profit-distributions' => 'profit_distributions',
     ],
 
     /*

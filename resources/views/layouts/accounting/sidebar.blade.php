@@ -132,17 +132,25 @@
             @endif
         @endif
 
-        @if(adminCan('accounting_reports.view'))
+        @if(adminCan('accounting_reports.view') || adminCan('profit_distributions.view'))
             <li class="side-item side-item-category">
                 <div class="side-category-badge">
                     <i class="fe fe-pie-chart side-category-icon"></i>
                     <span class="side-category-text">التقارير والإحصائيات</span>
                 </div>
             </li>
-            <x-sidebar-link href="{{ route('accounting.reports.index') }}">
-                <i class="fe fe-bar-chart-2 side-menu__icon"></i>
-                <span class="side-menu__label">التقارير المالية والأرباح</span>
-            </x-sidebar-link>
+            @if(adminCan('accounting_reports.view'))
+                <x-sidebar-link href="{{ route('accounting.reports.index') }}">
+                    <i class="fe fe-bar-chart-2 side-menu__icon"></i>
+                    <span class="side-menu__label">التقارير المالية والأرباح</span>
+                </x-sidebar-link>
+            @endif
+            @if(adminCan('profit_distributions.view'))
+                <x-sidebar-link href="{{ route('accounting.profit-distributions.index') }}">
+                    <i class="fe fe-award side-menu__icon text-success"></i>
+                    <span class="side-menu__label">توزيع الأرباح السنوية</span>
+                </x-sidebar-link>
+            @endif
         @endif
     </ul>
 </aside>

@@ -96,6 +96,11 @@
                 <a href="{{ route('accounting.overdue.index') }}" class="btn btn-outline-warning btn-sm font-weight-bold">
                     <i class="fe fe-bell ml-1"></i> الدفعات المتأخرة ({{ $stats['overdue_count'] }})
                 </a>
+                @if(adminCan('profit_distributions.view'))
+                    <a href="{{ route('accounting.profit-distributions.index') }}" class="btn btn-outline-success btn-sm font-weight-bold">
+                        <i class="fe fe-award ml-1"></i> توزيع الأرباح للمشرفين
+                    </a>
+                @endif
             </div>
         </div>
     </div>
@@ -107,17 +112,17 @@
         <h3 class="card-title font-weight-bold text-dark"><i class="fe fe-bar-chart-2 ml-1 text-primary"></i> الملخص المالي والتقارير الدورية</h3>
         <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
             <div class="btn-group btn-group-sm period-switcher" role="group">
-                <button type="button" class="btn btn-outline-primary period-btn active" data-period="today">اليوم</button>
+                <button type="button" class="btn btn-outline-primary period-btn" data-period="today">اليوم</button>
                 <button type="button" class="btn btn-outline-primary period-btn" data-period="week">الأسبوع الحالي</button>
                 <button type="button" class="btn btn-outline-primary period-btn" data-period="month">الشهر الحالي</button>
-                <button type="button" class="btn btn-outline-primary period-btn" data-period="year">السنة الحالية</button>
+                <button type="button" class="btn btn-primary period-btn active" data-period="year">السنة الحالية</button>
             </div>
         </div>
     </div>
     <div class="card-body">
         <!-- Filters Row -->
         <form id="summaryFilterForm" class="row align-items-end mb-4 p-3 bg-light rounded" style="border: 1px solid #e2e8f0;">
-            <input type="hidden" name="period" id="selectedPeriod" value="today">
+            <input type="hidden" name="period" id="selectedPeriod" value="year">
 
             <div class="col-md-3 col-sm-6 mb-2">
                 <label class="form-label font-weight-semibold fs-12">من تاريخ:</label>

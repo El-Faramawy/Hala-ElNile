@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\Accounting\ExpenseCategoryController;
 use App\Http\Controllers\Admin\Accounting\ExpenseController;
 use App\Http\Controllers\Admin\Accounting\ExpenseTypeController;
 use App\Http\Controllers\Admin\Accounting\OverdueInstallmentController;
+use App\Http\Controllers\Admin\Accounting\ProfitDistributionController;
 use App\Http\Controllers\Admin\Accounting\ReportController;
 use App\Http\Controllers\Admin\Accounting\RevenueController;
 use App\Http\Controllers\Admin\Accounting\ScheduledItemController;
@@ -88,5 +89,10 @@ Route::prefix('accounting')->middleware('web')->group(function (): void {
 
         // Reports (التقارير المالية والأرباح والخسائر)
         Route::get('reports', [ReportController::class, 'index'])->name('accounting.reports.index');
+
+        // Profit Distributions (توزيع الأرباح السنوية للمشرفين)
+        Route::get('profit-distributions', [ProfitDistributionController::class, 'index'])->name('accounting.profit-distributions.index');
+        Route::post('profit-distributions', [ProfitDistributionController::class, 'store'])->name('accounting.profit-distributions.store');
+        Route::delete('profit-distributions/{profitDistribution}', [ProfitDistributionController::class, 'destroy'])->name('accounting.profit-distributions.destroy');
     });
 });

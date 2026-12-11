@@ -56,7 +56,7 @@ class AccountingDashboardService
      */
     public function getFinancialSummary(array $filters = []): array
     {
-        $period = $filters['period'] ?? 'month';
+        $period = $filters['period'] ?? 'year';
         $calculationMode = $filters['calculation_mode'] ?? 'collected_actual';
 
         $startDate = null;
