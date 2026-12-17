@@ -23,7 +23,7 @@ class AccountStatementFilterRequest extends FormRequest
             'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
             'admin_id' => ['nullable', 'integer', 'exists:admins,id'],
             'currency' => ['nullable', 'in:both,EGP,EUR'],
-            'status' => ['nullable', 'in:all,due,paid,revenue'],
+            'status' => ['nullable', 'in:all,due,partial,paid'],
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
         ];

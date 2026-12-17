@@ -19,9 +19,16 @@
                 border: 1px solid #dee2e6 !important;
             }
         }
-        .running-balance-cell {
-            line-height: 1.5;
-            white-space: nowrap;
+        .payment-item-row {
+            padding: 6px 10px;
+            border-radius: 6px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+        .payment-item-row:last-child {
+            margin-bottom: 0;
         }
     </style>
 @endpush
@@ -35,8 +42,8 @@
                     <i class="fe fe-file-text fs-16"></i>
                 </span>
                 <div>
-                    <h5 class="mb-0 font-weight-bold text-dark">كشف حساب تفصيلي (مورد / موظف)</h5>
-                    <small class="text-muted">عرض كافة المستحقات والمدفوعات والإيرادات مع الرصيد التراكمي</small>
+                    <h5 class="mb-0 font-weight-bold text-dark">كشف الحساب المبسط (حسب العقد)</h5>
+                    <small class="text-muted">يعرض كل عقد في صف واحد مع تفاصيل الدفعات والمبلغ المتبقي بشكل واضح ومباشر</small>
                 </div>
             </div>
             @if($selectedParty)
@@ -60,7 +67,6 @@
                     <div class="col-md-3 col-sm-6 mb-3" id="supplier_select_wrap" style="{{ $partyType === 'supplier' ? '' : 'display:none;' }}">
                         <label class="form-label font-weight-bold fs-12 text-muted mb-1">اختر المورد:</label>
                         <select name="supplier_id" id="supplier_id" class="form-control form-control-solid select2-statement w-100">
-                            <option value="">-- اختر المورد --</option>
                             @foreach($suppliers as $supplier)
                                 <option value="{{ $supplier->id }}" {{ $supplierId === $supplier->id ? 'selected' : '' }}>
                                     {{ $supplier->name }}
@@ -72,7 +78,6 @@
                     <div class="col-md-3 col-sm-6 mb-3" id="admin_select_wrap" style="{{ $partyType === 'admin' ? '' : 'display:none;' }}">
                         <label class="form-label font-weight-bold fs-12 text-muted mb-1">اختر الموظف:</label>
                         <select name="admin_id" id="admin_id" class="form-control form-control-solid select2-statement w-100">
-                            <option value="">-- اختر الموظف --</option>
                             @foreach($admins as $adminUser)
                                 <option value="{{ $adminUser->id }}" {{ $adminId === $adminUser->id ? 'selected' : '' }}>
                                     {{ $adminUser->name }}
@@ -84,9 +89,9 @@
                     <div class="col-md-2 col-sm-6 mb-3">
                         <label class="form-label font-weight-bold fs-12 text-muted mb-1">العملة:</label>
                         <select name="currency" id="currency" class="form-control form-control-solid">
-                            <option value="both" {{ $currencyFilter === 'both' ? 'selected' : '' }}>الاثنين معاً (ج.م + €)</option>
-                            <option value="EGP" {{ $currencyFilter === 'EGP' ? 'selected' : '' }}>جنيه مصري (EGP)</option>
                             <option value="EUR" {{ $currencyFilter === 'EUR' ? 'selected' : '' }}>يورو (€ EUR)</option>
+                            <option value="EGP" {{ $currencyFilter === 'EGP' ? 'selected' : '' }}>جنيه مصري (EGP)</option>
+                            <option value="both" {{ $currencyFilter === 'both' ? 'selected' : '' }}>الاثنين معاً (ج.م + €)</option>
                         </select>
                     </div>
 
@@ -95,8 +100,8 @@
                         <select name="status" id="status" class="form-control form-control-solid">
                             <option value="all" {{ $statusFilter === 'all' ? 'selected' : '' }}>الكل</option>
                             <option value="due" {{ $statusFilter === 'due' ? 'selected' : '' }}>مستحق</option>
-                            <option value="paid" {{ $statusFilter === 'paid' ? 'selected' : '' }}>مسدد</option>
-                            <option value="revenue" {{ $statusFilter === 'revenue' ? 'selected' : '' }}>محصّل (إيراد)</option>
+                            <option value="partial" {{ $statusFilter === 'partial' ? 'selected' : '' }}>مسدد جزئياً</option>
+                            <option value="paid" {{ $statusFilter === 'paid' ? 'selected' : '' }}>خالص</option>
                         </select>
                     </div>
 
@@ -147,55 +152,55 @@
                 </div>
 
                 <div class="row">
-                    @if($currencyFilter === 'both' || $currencyFilter === 'EGP')
+                    @if($currencyFilter === 'both' || $currencyFilter === 'EUR')
                         <div class="col-md-4 mb-2">
                             <div class="p-3 rounded bg-light border">
-                                <small class="text-muted font-weight-bold d-block">إجمالي المستحق له (دائن) — ج.م</small>
-                                <h5 class="font-weight-bold text-dark mb-0 mt-1">{{ number_format($summary['credit_egp'], 2) }} ج.م</h5>
+                                <small class="text-muted font-weight-bold d-block">إجمالي المستحق له (يورو)</small>
+                                <h4 class="font-weight-bold text-dark mb-0 mt-1">{{ number_format($summary['due_eur'], 2) }} €</h4>
                             </div>
                         </div>
                         <div class="col-md-4 mb-2">
                             <div class="p-3 rounded bg-light border">
-                                <small class="text-muted font-weight-bold d-block">إجمالي المدفوع له (مدين) — ج.م</small>
-                                <h5 class="font-weight-bold text-primary mb-0 mt-1">{{ number_format($summary['debit_egp'], 2) }} ج.م</h5>
+                                <small class="text-muted font-weight-bold d-block">إجمالي ما تم دفعه (يورو)</small>
+                                <h4 class="font-weight-bold text-primary mb-0 mt-1">{{ number_format($summary['paid_eur'], 2) }} €</h4>
                             </div>
                         </div>
                         <div class="col-md-4 mb-2">
                             <div class="p-3 rounded bg-light border">
-                                <small class="text-muted font-weight-bold d-block">صافي الرصيد — ج.م</small>
-                                @php $netEgp = $summary['net_egp']; @endphp
-                                <h5 class="font-weight-bold mb-0 mt-1 dir-ltr d-inline-block {{ $netEgp < 0 ? 'text-danger' : 'text-success' }}">
-                                    {{ number_format($netEgp, 2) }} ج.م
-                                </h5>
+                                <small class="text-muted font-weight-bold d-block">المتبقي له (يورو)</small>
+                                @php $remainingEur = $summary['remaining_eur']; @endphp
+                                <h4 class="font-weight-bold mb-0 mt-1 {{ $remainingEur > 0 ? 'text-danger' : 'text-success' }}">
+                                    {{ number_format($remainingEur, 2) }} €
+                                </h4>
                                 <small class="d-block text-muted">
-                                    {{ $netEgp < 0 ? 'متبقي علينا للمستفيد' : ($netEgp > 0 ? 'رصيد مدفوع بالزيادة' : 'خالص') }}
+                                    {{ $remainingEur > 0 ? 'مبلغ متبقي على الشركة' : ($remainingEur < 0 ? 'مدفوع بالزيادة' : 'خالص بالكامل') }}
                                 </small>
                             </div>
                         </div>
                     @endif
 
-                    @if($currencyFilter === 'both' || $currencyFilter === 'EUR')
+                    @if($currencyFilter === 'both' || $currencyFilter === 'EGP')
                         <div class="col-md-4 mb-2">
                             <div class="p-3 rounded bg-light border">
-                                <small class="text-muted font-weight-bold d-block">إجمالي المستحق له (دائن) — يورو</small>
-                                <h5 class="font-weight-bold text-dark mb-0 mt-1">{{ number_format($summary['credit_eur'], 2) }} €</h5>
+                                <small class="text-muted font-weight-bold d-block">إجمالي المستحق له (جنيه مصري)</small>
+                                <h4 class="font-weight-bold text-dark mb-0 mt-1">{{ number_format($summary['due_egp'], 2) }} ج.م</h4>
                             </div>
                         </div>
                         <div class="col-md-4 mb-2">
                             <div class="p-3 rounded bg-light border">
-                                <small class="text-muted font-weight-bold d-block">إجمالي المدفوع له (مدين) — يورو</small>
-                                <h5 class="font-weight-bold text-primary mb-0 mt-1">{{ number_format($summary['debit_eur'], 2) }} €</h5>
+                                <small class="text-muted font-weight-bold d-block">إجمالي ما تم دفعه (جنيه مصري)</small>
+                                <h4 class="font-weight-bold text-primary mb-0 mt-1">{{ number_format($summary['paid_egp'], 2) }} ج.م</h4>
                             </div>
                         </div>
                         <div class="col-md-4 mb-2">
                             <div class="p-3 rounded bg-light border">
-                                <small class="text-muted font-weight-bold d-block">صافي الرصيد — يورو</small>
-                                @php $netEur = $summary['net_eur']; @endphp
-                                <h5 class="font-weight-bold mb-0 mt-1 dir-ltr d-inline-block {{ $netEur < 0 ? 'text-danger' : 'text-success' }}">
-                                    {{ number_format($netEur, 2) }} €
-                                </h5>
+                                <small class="text-muted font-weight-bold d-block">المتبقي له (جنيه مصري)</small>
+                                @php $remainingEgp = $summary['remaining_egp']; @endphp
+                                <h4 class="font-weight-bold mb-0 mt-1 {{ $remainingEgp > 0 ? 'text-danger' : 'text-success' }}">
+                                    {{ number_format($remainingEgp, 2) }} ج.م
+                                </h4>
                                 <small class="d-block text-muted">
-                                    {{ $netEur < 0 ? 'متبقي علينا للمستفيد' : ($netEur > 0 ? 'رصيد مدفوع بالزيادة' : 'خالص') }}
+                                    {{ $remainingEgp > 0 ? 'مبلغ متبقي على الشركة' : ($remainingEgp < 0 ? 'مدفوع بالزيادة' : 'خالص بالكامل') }}
                                 </small>
                             </div>
                         </div>
@@ -204,108 +209,146 @@
             </div>
         </div>
 
-        <!-- Statement Ledger Table -->
+        <!-- Grouped Statement Table -->
         <div class="card border-0 shadow-sm" style="border-radius: 12px;">
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-hover table-bordered align-middle mb-0">
                         <thead class="admin-table-header text-white">
                             <tr>
-                                <th class="text-white">#</th>
-                                <th class="text-white">التاريخ</th>
-                                <th class="text-white">نوع الحركة</th>
-                                <th class="text-white">البيان والمرجع</th>
+                                <th class="text-white" style="width: 50px;">#</th>
+                                <th class="text-white">العقد / البند</th>
+                                <th class="text-white">إجمالي المستحق</th>
+                                <th class="text-white" style="min-width: 320px;">تفاصيل الدفعات المسددة</th>
+                                <th class="text-white">المتبقي</th>
                                 <th class="text-white">الحالة</th>
-                                <th class="text-white">السعر / العملة</th>
-                                <th class="text-white">مدين (دفعناه)</th>
-                                <th class="text-white">دائن (علينا له)</th>
-                                <th class="text-white">الإجمالي (الرصيد التراكمي)</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse($statementRows as $rowIndex => $row)
-                                @php
-                                    $currencySymbol = $row['currency'] === 'EUR' ? '€' : 'ج.م';
-                                @endphp
                                 <tr>
                                     <td>{{ $rowIndex + 1 }}</td>
-                                    <td class="text-nowrap">{{ $row['date'] }}</td>
                                     <td>
-                                        <span class="badge badge-light border text-dark font-weight-bold px-2 py-1">{{ $row['category'] }}</span>
+                                        <div class="font-weight-bold text-dark fs-14">{{ $row['title'] }}</div>
+                                        @if(!empty($row['subtitle']))
+                                            <small class="text-muted">{{ $row['subtitle'] }}</small>
+                                        @endif
+                                    </td>
+                                    <td class="font-weight-bold text-dark text-nowrap">
+                                        @if($currencyFilter === 'both' || $currencyFilter === 'EUR')
+                                            @if($row['due_eur'] > 0 || $currencyFilter === 'EUR')
+                                                <div>{{ number_format($row['due_eur'], 2) }} €</div>
+                                            @endif
+                                        @endif
+                                        @if($currencyFilter === 'both' || $currencyFilter === 'EGP')
+                                            @if($row['due_egp'] > 0 || $currencyFilter === 'EGP')
+                                                <div>{{ number_format($row['due_egp'], 2) }} ج.م</div>
+                                            @endif
+                                        @endif
                                     </td>
                                     <td>
-                                        <div class="font-weight-bold text-dark">{{ $row['description'] }}</div>
-                                        <small class="text-muted">{{ $row['reference'] }} @if($row['treasury'] !== '—') | الخزينة: {{ $row['treasury'] }} @endif</small>
-                                    </td>
-                                    <td>
-                                        @if($row['status_key'] === 'due')
-                                            <span class="badge badge-warning text-dark px-2 py-1">مستحق</span>
-                                        @elseif($row['status_key'] === 'paid')
-                                            <span class="badge badge-success px-2 py-1">مسدد</span>
+                                        @php
+                                            $visiblePayments = collect($row['payments'])->filter(function ($payment) use ($currencyFilter) {
+                                                return $currencyFilter === 'both' || $payment['currency'] === $currencyFilter;
+                                            });
+                                        @endphp
+                                        @if($visiblePayments->isNotEmpty())
+                                            @foreach($visiblePayments as $payment)
+                                                @php $paySymbol = $payment['currency'] === 'EUR' ? '€' : 'ج.م'; @endphp
+                                                <div class="payment-item-row d-flex flex-wrap justify-content-between align-items-center" style="gap: 6px;">
+                                                    <div>
+                                                        <span class="font-weight-bold text-primary">{{ number_format($payment['amount'], 2) }} {{ $paySymbol }}</span>
+                                                        <span class="text-dark mx-1">—</span>
+                                                        <span class="text-dark font-weight-semibold">{{ $payment['description'] }}</span>
+                                                    </div>
+                                                    <small class="text-muted text-nowrap">
+                                                        <i class="fe fe-calendar ml-1"></i>{{ $payment['date'] }}
+                                                    </small>
+                                                </div>
+                                            @endforeach
+                                            <div class="mt-2 pt-1 border-top d-flex justify-content-between small font-weight-bold text-primary">
+                                                <span>إجمالي المدفوع:</span>
+                                                <span>
+                                                    @if(($currencyFilter === 'both' || $currencyFilter === 'EUR') && $row['paid_eur'] > 0)
+                                                        {{ number_format($row['paid_eur'], 2) }} €
+                                                    @endif
+                                                    @if($currencyFilter === 'both' && $row['paid_eur'] > 0 && $row['paid_egp'] > 0)
+                                                        |
+                                                    @endif
+                                                    @if(($currencyFilter === 'both' || $currencyFilter === 'EGP') && $row['paid_egp'] > 0)
+                                                        {{ number_format($row['paid_egp'], 2) }} ج.م
+                                                    @endif
+                                                </span>
+                                            </div>
                                         @else
-                                            <span class="badge badge-info px-2 py-1">محصّل</span>
+                                            <span class="text-muted small">لم يتم دفع أي مبالغ بعد</span>
                                         @endif
                                     </td>
                                     <td class="font-weight-bold text-nowrap">
-                                        {{ number_format($row['amount'], 2) }} {{ $currencySymbol }}
-                                    </td>
-                                    <td class="font-weight-bold text-primary text-nowrap">
-                                        {{ $row['debit'] > 0 ? number_format($row['debit'], 2) . ' ' . $currencySymbol : '—' }}
-                                    </td>
-                                    <td class="font-weight-bold text-danger text-nowrap">
-                                        {{ $row['credit'] > 0 ? number_format($row['credit'], 2) . ' ' . $currencySymbol : '—' }}
-                                    </td>
-                                    <td class="running-balance-cell">
-                                        @if($currencyFilter === 'both' || $currencyFilter === 'EGP')
-                                            <div class="font-weight-bold dir-ltr {{ $row['running_egp'] < 0 ? 'text-danger' : 'text-success' }}">
-                                                {{ number_format($row['running_egp'], 2) }} ج.م
-                                            </div>
-                                        @endif
                                         @if($currencyFilter === 'both' || $currencyFilter === 'EUR')
-                                            <div class="font-weight-bold dir-ltr {{ $row['running_eur'] < 0 ? 'text-danger' : 'text-success' }}">
-                                                {{ number_format($row['running_eur'], 2) }} €
-                                            </div>
+                                            @if($row['due_eur'] > 0 || $row['paid_eur'] > 0 || $currencyFilter === 'EUR')
+                                                <div class="{{ $row['remaining_eur'] > 0 ? 'text-danger' : 'text-success' }}">
+                                                    {{ number_format($row['remaining_eur'], 2) }} €
+                                                </div>
+                                            @endif
+                                        @endif
+                                        @if($currencyFilter === 'both' || $currencyFilter === 'EGP')
+                                            @if($row['due_egp'] > 0 || $row['paid_egp'] > 0 || $currencyFilter === 'EGP')
+                                                <div class="{{ $row['remaining_egp'] > 0 ? 'text-danger' : 'text-success' }}">
+                                                    {{ number_format($row['remaining_egp'], 2) }} ج.م
+                                                </div>
+                                            @endif
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @if($row['status_key'] === 'paid')
+                                            <span class="badge badge-success px-2 py-1">خالص</span>
+                                        @elseif($row['status_key'] === 'partial')
+                                            <span class="badge badge-info px-2 py-1">مسدد جزئياً</span>
+                                        @else
+                                            <span class="badge badge-warning text-dark px-2 py-1">مستحق</span>
                                         @endif
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="9" class="text-center text-muted py-5">لا توجد حركات مالية مسجلة لهذا الحساب حسب الفلاتر المحددة.</td>
+                                    <td colspan="6" class="text-center text-muted py-5">لا توجد عقود أو حركات مالية مسجلة لهذا الحساب حسب الفلاتر المحددة.</td>
                                 </tr>
                             @endforelse
                         </tbody>
                         @if(count($statementRows) > 0)
                             <tfoot class="bg-light font-weight-bold">
                                 <tr>
-                                    <td colspan="6" class="text-left">الإجمالي النهائي:</td>
-                                    <td class="text-primary running-balance-cell">
-                                        @if($currencyFilter === 'both' || $currencyFilter === 'EGP')
-                                            <div class="dir-ltr">{{ number_format($summary['debit_egp'], 2) }} ج.م</div>
-                                        @endif
+                                    <td colspan="2" class="text-left fs-14">الإجمالي النهائي:</td>
+                                    <td class="text-dark text-nowrap">
                                         @if($currencyFilter === 'both' || $currencyFilter === 'EUR')
-                                            <div class="dir-ltr">{{ number_format($summary['debit_eur'], 2) }} €</div>
+                                            <div>{{ number_format($summary['due_eur'], 2) }} €</div>
+                                        @endif
+                                        @if($currencyFilter === 'both' || $currencyFilter === 'EGP')
+                                            <div>{{ number_format($summary['due_egp'], 2) }} ج.م</div>
                                         @endif
                                     </td>
-                                    <td class="text-danger running-balance-cell">
-                                        @if($currencyFilter === 'both' || $currencyFilter === 'EGP')
-                                            <div class="dir-ltr">{{ number_format($summary['credit_egp'], 2) }} ج.م</div>
-                                        @endif
+                                    <td class="text-primary text-nowrap">
                                         @if($currencyFilter === 'both' || $currencyFilter === 'EUR')
-                                            <div class="dir-ltr">{{ number_format($summary['credit_eur'], 2) }} €</div>
+                                            <div>إجمالي المدفوع: {{ number_format($summary['paid_eur'], 2) }} €</div>
+                                        @endif
+                                        @if($currencyFilter === 'both' || $currencyFilter === 'EGP')
+                                            <div>إجمالي المدفوع: {{ number_format($summary['paid_egp'], 2) }} ج.م</div>
                                         @endif
                                     </td>
-                                    <td class="running-balance-cell">
-                                        @if($currencyFilter === 'both' || $currencyFilter === 'EGP')
-                                            <div class="dir-ltr {{ $summary['net_egp'] < 0 ? 'text-danger' : 'text-success' }}">
-                                                {{ number_format($summary['net_egp'], 2) }} ج.م
+                                    <td class="text-nowrap">
+                                        @if($currencyFilter === 'both' || $currencyFilter === 'EUR')
+                                            <div class="{{ $summary['remaining_eur'] > 0 ? 'text-danger' : 'text-success' }}">
+                                                {{ number_format($summary['remaining_eur'], 2) }} €
                                             </div>
                                         @endif
-                                        @if($currencyFilter === 'both' || $currencyFilter === 'EUR')
-                                            <div class="dir-ltr {{ $summary['net_eur'] < 0 ? 'text-danger' : 'text-success' }}">
-                                                {{ number_format($summary['net_eur'], 2) }} €
+                                        @if($currencyFilter === 'both' || $currencyFilter === 'EGP')
+                                            <div class="{{ $summary['remaining_egp'] > 0 ? 'text-danger' : 'text-success' }}">
+                                                {{ number_format($summary['remaining_egp'], 2) }} ج.م
                                             </div>
                                         @endif
                                     </td>
+                                    <td></td>
                                 </tr>
                             </tfoot>
                         @endif
@@ -317,8 +360,7 @@
         <div class="card border-0 shadow-sm" style="border-radius: 12px;">
             <div class="card-body text-center py-5 text-muted">
                 <i class="fe fe-user-check fs-40 text-primary mb-3 d-block"></i>
-                <h5 class="font-weight-bold text-dark">اختر المورد أو الموظف لعرض كشف الحساب</h5>
-                <p class="mb-0">يمكنك تحديد نوع الحساب والطرف من الفلتر بالأعلى ثم الضغط على "عرض كشف الحساب".</p>
+                <h5 class="font-weight-bold text-dark">لا يوجد موردون أو موظفون مسجلون حالياً</h5>
             </div>
         </div>
     @endif
@@ -339,11 +381,9 @@
                 if (selectedType === 'supplier') {
                     $('#supplier_select_wrap').show();
                     $('#admin_select_wrap').hide();
-                    $('#admin_id').val('').trigger('change');
                 } else {
                     $('#supplier_select_wrap').hide();
                     $('#admin_select_wrap').show();
-                    $('#supplier_id').val('').trigger('change');
                 }
             });
         });

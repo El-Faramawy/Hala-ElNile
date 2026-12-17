@@ -12,7 +12,7 @@ class AccountStatementService
     public function __construct(protected AccountStatementRepository $statementRepository) {}
 
     /**
-     * Build full account statement data, running balances, and summary totals.
+     * Build simplified contract-grouped account statement data.
      *
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
@@ -20,34 +20,41 @@ class AccountStatementService
     public function getStatementData(array $filters): array
     {
         $partyType = (string) ($filters['party_type'] ?? 'supplier');
+        $suppliers = $this->statementRepository->getAllSuppliers();
+        $admins = $this->statementRepository->getAllAdmins();
+
         $supplierId = ! empty($filters['supplier_id']) ? (int) $filters['supplier_id'] : null;
+        if ($partyType === 'supplier' && $supplierId === null && ! array_key_exists('supplier_id', $filters)) {
+            $supplierId = $suppliers->first()?->id;
+        }
+
         $adminId = ! empty($filters['admin_id']) ? (int) $filters['admin_id'] : null;
-        $currencyFilter = (string) ($filters['currency'] ?? 'both');
+        if ($partyType === 'admin' && $adminId === null && ! array_key_exists('admin_id', $filters)) {
+            $adminId = $admins->first()?->id;
+        }
+
+        $currencyFilter = (string) ($filters['currency'] ?? 'EUR');
         $statusFilter = (string) ($filters['status'] ?? 'all');
         $dateFrom = ! empty($filters['date_from']) ? (string) $filters['date_from'] : null;
         $dateTo = ! empty($filters['date_to']) ? (string) $filters['date_to'] : null;
 
-        $suppliers = $this->statementRepository->getAllSuppliers();
-        $admins = $this->statementRepository->getAllAdmins();
-
         $selectedParty = null;
-        $rawEntries = [];
+        $groupedRows = [];
 
         if ($partyType === 'supplier' && $supplierId !== null) {
             $selectedParty = $this->statementRepository->findSupplier($supplierId);
             if ($selectedParty !== null) {
-                $rawEntries = $this->collectSupplierEntries($supplierId);
+                $groupedRows = $this->buildSupplierContractRows($supplierId, $dateFrom, $dateTo);
             }
         } elseif ($partyType === 'admin' && $adminId !== null) {
             $selectedParty = $this->statementRepository->findAdmin($adminId);
             if ($selectedParty !== null) {
-                $rawEntries = $this->collectAdminEntries($adminId);
+                $groupedRows = $this->buildAdminRows($adminId, $dateFrom, $dateTo);
             }
         }
 
-        $filteredEntries = $this->applyFilters($rawEntries, $currencyFilter, $statusFilter, $dateFrom, $dateTo);
-        $statementRows = $this->calculateRunningBalances($filteredEntries);
-        $summary = $this->calculateSummary($statementRows);
+        $filteredRows = $this->applyRowFilters($groupedRows, $currencyFilter, $statusFilter);
+        $summary = $this->calculateSummary($filteredRows);
 
         return [
             'suppliers' => $suppliers,
@@ -60,263 +67,260 @@ class AccountStatementService
             'statusFilter' => $statusFilter,
             'dateFrom' => $dateFrom,
             'dateTo' => $dateTo,
-            'statementRows' => $statementRows,
+            'statementRows' => $filteredRows,
             'summary' => $summary,
         ];
     }
 
     /**
+     * Group supplier statement into one row per contract (plus general items if any).
+     *
      * @return list<array<string, mixed>>
      */
-    private function collectSupplierEntries(int $supplierId): array
+    private function buildSupplierContractRows(int $supplierId, ?string $dateFrom, ?string $dateTo): array
     {
-        $entries = [];
+        $groups = [];
 
         foreach ($this->statementRepository->getSupplierContracts($supplierId) as $contract) {
-            $entryDate = $contract->issue_date?->format('Y-m-d')
+            $key = 'contract_'.$contract->id;
+            $contractDate = $contract->issue_date?->format('Y-m-d')
                 ?? $contract->created_at?->format('Y-m-d')
-                ?? now()->format('Y-m-d');
+                ?? '';
 
-            $entries[] = [
-                'date' => $entryDate,
-                'sort_order' => 1,
-                'category' => 'مستحق عقد',
-                'status_key' => 'due',
-                'status_label' => 'مستحق',
-                'description' => 'تكلفة مورد للعقد #'.$contract->contract_code.' — '.$contract->applicant_name,
-                'reference' => 'عقد '.$contract->contract_code,
-                'currency' => 'EUR',
-                'amount' => (float) $contract->supplier_cost_eur,
-                'debit' => 0.0,
-                'credit' => (float) $contract->supplier_cost_eur,
-                'treasury' => '—',
-                'notes' => $contract->notes ?? '',
+            $groups[$key] = [
+                'title' => 'عقد #'.$contract->contract_code.' — '.$contract->applicant_name,
+                'subtitle' => trim(($contract->job_title ?? '').($contractDate ? " | تاريخ العقد: {$contractDate}" : ''), ' |'),
+                'date' => $contractDate,
+                'due_egp' => 0.0,
+                'due_eur' => (float) $contract->supplier_cost_eur,
+                'paid_egp' => 0.0,
+                'paid_eur' => 0.0,
+                'payments' => [],
             ];
         }
 
         foreach ($this->statementRepository->getSupplierScheduledExpenses($supplierId) as $scheduledItem) {
-            $entryDate = $scheduledItem->next_due_date?->format('Y-m-d')
-                ?? $scheduledItem->created_at?->format('Y-m-d')
-                ?? now()->format('Y-m-d');
+            $contract = $scheduledItem->contractTracker;
+            $key = $contract ? 'contract_'.$contract->id : 'general_supplier';
+            $currency = $scheduledItem->currency ?? 'EGP';
+            $amount = (float) $scheduledItem->amount;
 
-            $description = $scheduledItem->title;
-            if ($scheduledItem->contractTracker) {
-                $description .= ' (عقد: '.$scheduledItem->contractTracker->contract_code.')';
+            if (! isset($groups[$key])) {
+                $groups[$key] = $this->initGroupRow(
+                    $contract ? ('عقد #'.$contract->contract_code.' — '.$contract->applicant_name) : 'مصروفات ومستحقات عامة (بدون عقد)',
+                    $contract ? ($contract->job_title ?? '') : 'بنود غير مرتبطة بعقد محدد',
+                    $scheduledItem->next_due_date?->format('Y-m-d') ?? ''
+                );
             }
 
-            $entries[] = [
-                'date' => $entryDate,
-                'sort_order' => 2,
-                'category' => 'بند مجدول مستحق',
-                'status_key' => 'due',
-                'status_label' => 'مستحق',
-                'description' => $description,
-                'reference' => 'مجدول #'.$scheduledItem->id,
-                'currency' => $scheduledItem->currency ?? 'EGP',
-                'amount' => (float) $scheduledItem->amount,
-                'debit' => 0.0,
-                'credit' => (float) $scheduledItem->amount,
-                'treasury' => '—',
-                'notes' => $scheduledItem->notes ?? '',
-            ];
+            if ($currency === 'EUR') {
+                $groups[$key]['due_eur'] += $amount;
+            } else {
+                $groups[$key]['due_egp'] += $amount;
+            }
         }
 
         foreach ($this->statementRepository->getSupplierExpenses($supplierId) as $expense) {
-            $entryDate = $expense->transaction_date?->format('Y-m-d')
+            $expenseDate = $expense->transaction_date?->format('Y-m-d')
                 ?? $expense->created_at?->format('Y-m-d')
                 ?? now()->format('Y-m-d');
 
-            $description = $expense->expenseType?->name ?? 'سند صرف';
-            if ($expense->contractTracker) {
-                $description .= ' — عقد '.$expense->contractTracker->contract_code.' ('.$expense->contractTracker->applicant_name.')';
-            } elseif (! empty($expense->other_details)) {
-                $description .= ' — '.$expense->other_details;
+            if (! $this->isDateWithinRange($expenseDate, $dateFrom, $dateTo)) {
+                continue;
             }
 
-            $entries[] = [
-                'date' => $entryDate,
-                'sort_order' => 3,
-                'category' => 'سند صرف (مصروف)',
-                'status_key' => 'paid',
-                'status_label' => 'مسدد',
+            $contract = $expense->contractTracker;
+            $key = $contract ? 'contract_'.$contract->id : 'general_supplier';
+            $currency = $expense->currency ?? 'EGP';
+            $amount = (float) $expense->amount;
+
+            if (! isset($groups[$key])) {
+                $groups[$key] = $this->initGroupRow(
+                    $contract ? ('عقد #'.$contract->contract_code.' — '.$contract->applicant_name) : 'مصروفات عامة (بدون عقد)',
+                    $contract ? ($contract->job_title ?? '') : 'دفعات غير مرتبطة بعقد محدد',
+                    $expenseDate
+                );
+            }
+
+            if ($currency === 'EUR') {
+                $groups[$key]['paid_eur'] += $amount;
+            } else {
+                $groups[$key]['paid_egp'] += $amount;
+            }
+
+            $description = $expense->other_details ?: ($expense->notes ?: ($expense->expenseType?->name ?? 'دفعة مسددة'));
+
+            $groups[$key]['payments'][] = [
+                'amount' => $amount,
+                'currency' => $currency,
                 'description' => $description,
+                'date' => $expenseDate,
                 'reference' => 'سند صرف #'.$expense->id,
-                'currency' => $expense->currency ?? 'EGP',
-                'amount' => (float) $expense->amount,
-                'debit' => (float) $expense->amount,
-                'credit' => 0.0,
                 'treasury' => $expense->treasury?->name ?? '—',
-                'notes' => $expense->notes ?? '',
             ];
         }
 
-        foreach ($this->statementRepository->getSupplierRevenues($supplierId) as $revenue) {
-            $entryDate = $revenue->transaction_date?->format('Y-m-d')
-                ?? $revenue->created_at?->format('Y-m-d')
-                ?? now()->format('Y-m-d');
-
-            $description = 'سند قبض (إيراد)';
-            if ($revenue->contractTracker) {
-                $description .= ' — عقد '.$revenue->contractTracker->contract_code.' ('.$revenue->contractTracker->applicant_name.')';
-            }
-
-            $entries[] = [
-                'date' => $entryDate,
-                'sort_order' => 4,
-                'category' => 'سند قبض (إيراد)',
-                'status_key' => 'revenue',
-                'status_label' => 'محصّل',
-                'description' => $description,
-                'reference' => 'سند قبض #'.$revenue->id,
-                'currency' => $revenue->received_currency ?? 'EGP',
-                'amount' => (float) $revenue->amount,
-                'debit' => 0.0,
-                'credit' => (float) $revenue->amount,
-                'treasury' => $revenue->treasury?->name ?? '—',
-                'notes' => $revenue->notes ?? '',
-            ];
-        }
-
-        return $this->sortEntriesChronologically($entries);
+        return $this->finalizeGroupRows(array_values($groups));
     }
 
     /**
+     * Build simplified rows for an admin/employee.
+     *
      * @return list<array<string, mixed>>
      */
-    private function collectAdminEntries(int $adminId): array
+    private function buildAdminRows(int $adminId, ?string $dateFrom, ?string $dateTo): array
     {
-        $entries = [];
+        $groups = [];
 
         foreach ($this->statementRepository->getAdminScheduledExpenses($adminId) as $scheduledItem) {
-            $entryDate = $scheduledItem->next_due_date?->format('Y-m-d')
-                ?? $scheduledItem->created_at?->format('Y-m-d')
-                ?? now()->format('Y-m-d');
+            $key = 'scheduled_'.$scheduledItem->id;
+            $currency = $scheduledItem->currency ?? 'EGP';
+            $amount = (float) $scheduledItem->amount;
 
-            $entries[] = [
-                'date' => $entryDate,
-                'sort_order' => 1,
-                'category' => 'مستحق مجدول',
-                'status_key' => 'due',
-                'status_label' => 'مستحق',
-                'description' => $scheduledItem->title,
-                'reference' => 'مجدول #'.$scheduledItem->id,
-                'currency' => $scheduledItem->currency ?? 'EGP',
-                'amount' => (float) $scheduledItem->amount,
-                'debit' => 0.0,
-                'credit' => (float) $scheduledItem->amount,
-                'treasury' => '—',
-                'notes' => $scheduledItem->notes ?? '',
-            ];
+            $groups[$key] = $this->initGroupRow(
+                $scheduledItem->title,
+                'مستحق مجدول',
+                $scheduledItem->next_due_date?->format('Y-m-d') ?? ''
+            );
+
+            if ($currency === 'EUR') {
+                $groups[$key]['due_eur'] = $amount;
+            } else {
+                $groups[$key]['due_egp'] = $amount;
+            }
         }
 
         foreach ($this->statementRepository->getAdminExpenses($adminId) as $expense) {
-            $entryDate = $expense->transaction_date?->format('Y-m-d')
+            $expenseDate = $expense->transaction_date?->format('Y-m-d')
                 ?? $expense->created_at?->format('Y-m-d')
                 ?? now()->format('Y-m-d');
 
-            $description = $expense->expenseType?->name ?? 'سند صرف موظف';
-            if (! empty($expense->other_details)) {
-                $description .= ' — '.$expense->other_details;
+            if (! $this->isDateWithinRange($expenseDate, $dateFrom, $dateTo)) {
+                continue;
             }
 
-            $entries[] = [
-                'date' => $entryDate,
-                'sort_order' => 2,
-                'category' => 'سند صرف (مصروف)',
-                'status_key' => 'paid',
-                'status_label' => 'مسدد',
+            $key = 'general_admin';
+            $currency = $expense->currency ?? 'EGP';
+            $amount = (float) $expense->amount;
+
+            if (! isset($groups[$key])) {
+                $groups[$key] = $this->initGroupRow(
+                    'مصروفات ومستحقات الموظف',
+                    'رواتب ومكافآت وتوزيعات أرباح',
+                    $expenseDate
+                );
+            }
+
+            if ($currency === 'EUR') {
+                $groups[$key]['paid_eur'] += $amount;
+            } else {
+                $groups[$key]['paid_egp'] += $amount;
+            }
+
+            $description = $expense->other_details ?: ($expense->notes ?: ($expense->expenseType?->name ?? 'دفعة مسددة'));
+
+            $groups[$key]['payments'][] = [
+                'amount' => $amount,
+                'currency' => $currency,
                 'description' => $description,
+                'date' => $expenseDate,
                 'reference' => 'سند صرف #'.$expense->id,
-                'currency' => $expense->currency ?? 'EGP',
-                'amount' => (float) $expense->amount,
-                'debit' => (float) $expense->amount,
-                'credit' => 0.0,
                 'treasury' => $expense->treasury?->name ?? '—',
-                'notes' => $expense->notes ?? '',
             ];
         }
 
-        return $this->sortEntriesChronologically($entries);
+        return $this->finalizeGroupRows(array_values($groups));
     }
 
     /**
-     * @param  list<array<string, mixed>>  $entries
-     * @return list<array<string, mixed>>
+     * @return array<string, mixed>
      */
-    private function sortEntriesChronologically(array $entries): array
+    private function initGroupRow(string $title, string $subtitle, string $date): array
     {
-        usort($entries, function (array $firstEntry, array $secondEntry): int {
-            $dateComparison = strcmp((string) $firstEntry['date'], (string) $secondEntry['date']);
-
-            if ($dateComparison !== 0) {
-                return $dateComparison;
-            }
-
-            return $firstEntry['sort_order'] <=> $secondEntry['sort_order'];
-        });
-
-        return $entries;
+        return [
+            'title' => $title,
+            'subtitle' => $subtitle,
+            'date' => $date,
+            'due_egp' => 0.0,
+            'due_eur' => 0.0,
+            'paid_egp' => 0.0,
+            'paid_eur' => 0.0,
+            'payments' => [],
+        ];
     }
 
     /**
-     * @param  list<array<string, mixed>>  $entries
+     * @param  list<array<string, mixed>>  $rows
      * @return list<array<string, mixed>>
      */
-    private function applyFilters(
-        array $entries,
-        string $currencyFilter,
-        string $statusFilter,
-        ?string $dateFrom,
-        ?string $dateTo
-    ): array {
+    private function finalizeGroupRows(array $rows): array
+    {
+        foreach ($rows as $index => $row) {
+            usort($rows[$index]['payments'], fn (array $first, array $second): int => strcmp((string) $first['date'], (string) $second['date']));
+
+            $remainingEgp = (float) $row['due_egp'] - (float) $row['paid_egp'];
+            $remainingEur = (float) $row['due_eur'] - (float) $row['paid_eur'];
+
+            $rows[$index]['remaining_egp'] = $remainingEgp;
+            $rows[$index]['remaining_eur'] = $remainingEur;
+
+            $totalDue = (float) $row['due_egp'] + (float) $row['due_eur'];
+            $totalPaid = (float) $row['paid_egp'] + (float) $row['paid_eur'];
+            $totalRemaining = $remainingEgp + $remainingEur;
+
+            if ($totalRemaining <= 0.009 && $totalPaid > 0) {
+                $rows[$index]['status_key'] = 'paid';
+                $rows[$index]['status_label'] = 'خالص';
+            } elseif ($totalPaid > 0 && $totalDue > 0) {
+                $rows[$index]['status_key'] = 'partial';
+                $rows[$index]['status_label'] = 'مسدد جزئياً';
+            } else {
+                $rows[$index]['status_key'] = 'due';
+                $rows[$index]['status_label'] = 'مستحق';
+            }
+        }
+
+        return $rows;
+    }
+
+    private function isDateWithinRange(string $date, ?string $dateFrom, ?string $dateTo): bool
+    {
+        if ($dateFrom !== null && Carbon::parse($date)->lt(Carbon::parse($dateFrom))) {
+            return false;
+        }
+
+        if ($dateTo !== null && Carbon::parse($date)->gt(Carbon::parse($dateTo))) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function applyRowFilters(array $rows, string $currencyFilter, string $statusFilter): array
+    {
         $filtered = [];
 
-        foreach ($entries as $entry) {
-            if ($currencyFilter !== 'both' && $entry['currency'] !== $currencyFilter) {
+        foreach ($rows as $row) {
+            if ($statusFilter !== 'all' && $row['status_key'] !== $statusFilter) {
                 continue;
             }
 
-            if ($statusFilter !== 'all' && $entry['status_key'] !== $statusFilter) {
+            if ($currencyFilter === 'EUR' && (float) $row['due_eur'] <= 0 && (float) $row['paid_eur'] <= 0) {
                 continue;
             }
 
-            if ($dateFrom !== null && Carbon::parse($entry['date'])->lt(Carbon::parse($dateFrom))) {
+            if ($currencyFilter === 'EGP' && (float) $row['due_egp'] <= 0 && (float) $row['paid_egp'] <= 0) {
                 continue;
             }
 
-            if ($dateTo !== null && Carbon::parse($entry['date'])->gt(Carbon::parse($dateTo))) {
-                continue;
-            }
-
-            $filtered[] = $entry;
+            $filtered[] = $row;
         }
 
         return $filtered;
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $entries
-     * @return list<array<string, mixed>>
-     */
-    private function calculateRunningBalances(array $entries): array
-    {
-        $runningEgp = 0.0;
-        $runningEur = 0.0;
-
-        foreach ($entries as $index => $entry) {
-            $netChange = (float) $entry['debit'] - (float) $entry['credit'];
-
-            if ($entry['currency'] === 'EUR') {
-                $runningEur += $netChange;
-            } else {
-                $runningEgp += $netChange;
-            }
-
-            $entries[$index]['running_egp'] = $runningEgp;
-            $entries[$index]['running_eur'] = $runningEur;
-        }
-
-        return $entries;
     }
 
     /**
@@ -325,28 +329,25 @@ class AccountStatementService
      */
     private function calculateSummary(array $rows): array
     {
-        $debitEgp = 0.0;
-        $creditEgp = 0.0;
-        $debitEur = 0.0;
-        $creditEur = 0.0;
+        $dueEgp = 0.0;
+        $paidEgp = 0.0;
+        $dueEur = 0.0;
+        $paidEur = 0.0;
 
         foreach ($rows as $row) {
-            if ($row['currency'] === 'EUR') {
-                $debitEur += (float) $row['debit'];
-                $creditEur += (float) $row['credit'];
-            } else {
-                $debitEgp += (float) $row['debit'];
-                $creditEgp += (float) $row['credit'];
-            }
+            $dueEgp += (float) $row['due_egp'];
+            $paidEgp += (float) $row['paid_egp'];
+            $dueEur += (float) $row['due_eur'];
+            $paidEur += (float) $row['paid_eur'];
         }
 
         return [
-            'debit_egp' => $debitEgp,
-            'credit_egp' => $creditEgp,
-            'net_egp' => $debitEgp - $creditEgp,
-            'debit_eur' => $debitEur,
-            'credit_eur' => $creditEur,
-            'net_eur' => $debitEur - $creditEur,
+            'due_egp' => $dueEgp,
+            'paid_egp' => $paidEgp,
+            'remaining_egp' => $dueEgp - $paidEgp,
+            'due_eur' => $dueEur,
+            'paid_eur' => $paidEur,
+            'remaining_eur' => $dueEur - $paidEur,
         ];
     }
 }
