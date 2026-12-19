@@ -14,6 +14,7 @@ use App\Repositories\ScheduledItemRepository;
 use App\Repositories\SupplierRepository;
 use App\Repositories\TreasuryRepository;
 use App\Traits\UploadTrait;
+use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -168,6 +169,8 @@ class ExpenseService
     public function store(array $data): Expense
     {
         return DB::transaction(function () use ($data): Expense {
+            $this->validateSupplierPaymentCap($data);
+
             $scheduledItemId = isset($data['scheduled_item_id']) ? (int) $data['scheduled_item_id'] : null;
             unset($data['scheduled_item_id']);
 
@@ -186,6 +189,8 @@ class ExpenseService
                 $this->scheduledItemRepository->markAsProcessed($scheduledItemId, (string) $data['transaction_date']);
             }
 
+            $this->syncContractSupplierSettlement($expense->contract_tracker_id ? (int) $expense->contract_tracker_id : null);
+
             return $expense;
         });
     }
@@ -193,6 +198,9 @@ class ExpenseService
     public function update(Expense $expense, array $data): bool
     {
         return DB::transaction(function () use ($expense, $data): bool {
+            $this->validateSupplierPaymentCap($data, $expense->id);
+
+            $oldContractTrackerId = $expense->contract_tracker_id ? (int) $expense->contract_tracker_id : null;
             $this->revertExpenseEffects($expense, false);
 
             if (isset($data['image']) && $data['image'] instanceof UploadedFile) {
@@ -208,6 +216,12 @@ class ExpenseService
                 $this->treasuryRepository->decrementBalance($newTreasury, (float) $data['amount']);
             }
 
+            $newContractTrackerId = ! empty($data['contract_tracker_id']) ? (int) $data['contract_tracker_id'] : null;
+            $this->syncContractSupplierSettlement($oldContractTrackerId);
+            if ($newContractTrackerId !== $oldContractTrackerId) {
+                $this->syncContractSupplierSettlement($newContractTrackerId);
+            }
+
             return $updated;
         });
     }
@@ -215,9 +229,12 @@ class ExpenseService
     public function delete(Expense $expense): bool
     {
         return DB::transaction(function () use ($expense): bool {
+            $contractTrackerId = $expense->contract_tracker_id ? (int) $expense->contract_tracker_id : null;
             $this->revertExpenseEffects($expense);
+            $deleted = $this->expenseRepository->delete($expense);
+            $this->syncContractSupplierSettlement($contractTrackerId);
 
-            return $this->expenseRepository->delete($expense);
+            return $deleted;
         });
     }
 
@@ -225,12 +242,80 @@ class ExpenseService
     {
         return DB::transaction(function () use ($ids): int {
             $expenses = $this->expenseRepository->findManyByIds($ids);
+            $affectedContractIds = [];
+
             foreach ($expenses as $expense) {
+                if ($expense->contract_tracker_id) {
+                    $affectedContractIds[] = (int) $expense->contract_tracker_id;
+                }
                 $this->revertExpenseEffects($expense);
             }
 
-            return $this->expenseRepository->deleteMultiple($ids);
+            $deletedCount = $this->expenseRepository->deleteMultiple($ids);
+
+            foreach (array_unique($affectedContractIds) as $contractId) {
+                $this->syncContractSupplierSettlement($contractId);
+            }
+
+            return $deletedCount;
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function validateSupplierPaymentCap(array $data, ?int $excludeExpenseId = null): void
+    {
+        $contractTrackerId = ! empty($data['contract_tracker_id']) ? (int) $data['contract_tracker_id'] : null;
+        $supplierId = ! empty($data['supplier_id']) ? (int) $data['supplier_id'] : null;
+        $currency = (string) ($data['currency'] ?? 'EGP');
+
+        if ($contractTrackerId === null || $supplierId === null || $currency !== 'EUR') {
+            return;
+        }
+
+        $contract = $this->contractTrackerRepository->findById($contractTrackerId);
+        if ($contract === null || (int) $contract->supplier_id !== $supplierId) {
+            return;
+        }
+
+        $supplierCostEur = (float) $contract->supplier_cost_eur;
+        if ($supplierCostEur <= 0) {
+            return;
+        }
+
+        $alreadyPaidEur = $this->expenseRepository->sumSupplierPaidEur($contractTrackerId, $supplierId, $excludeExpenseId);
+        $remainingEur = round($supplierCostEur - $alreadyPaidEur, 2);
+        $enteredAmount = (float) ($data['amount'] ?? 0);
+
+        if ($enteredAmount > $remainingEur + 0.01) {
+            $formattedRemaining = number_format(max(0, $remainingEur), 2);
+            throw new DomainException("المبلغ المدخل يتجاوز المتبقي المستحق للمورد في هذا العقد ({$formattedRemaining} €).");
+        }
+    }
+
+    private function syncContractSupplierSettlement(?int $contractTrackerId): void
+    {
+        if ($contractTrackerId === null) {
+            return;
+        }
+
+        $contract = $this->contractTrackerRepository->findById($contractTrackerId);
+        if ($contract === null || empty($contract->supplier_id)) {
+            return;
+        }
+
+        $supplierCostEur = (float) $contract->supplier_cost_eur;
+        if ($supplierCostEur <= 0) {
+            return;
+        }
+
+        $totalPaidEur = $this->expenseRepository->sumSupplierPaidEur($contractTrackerId, (int) $contract->supplier_id);
+        $isSettled = $totalPaidEur >= ($supplierCostEur - 0.01);
+
+        if ((bool) $contract->is_supplier_settled !== $isSettled) {
+            $this->contractTrackerRepository->update($contract, ['is_supplier_settled' => $isSettled]);
+        }
     }
 
     private function revertExpenseEffects(Expense $expense, bool $deleteImage = true): void

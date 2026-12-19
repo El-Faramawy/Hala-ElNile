@@ -10,6 +10,7 @@ use App\Http\Requests\Admin\Accounting\UpdateExpenseRequest;
 use App\Http\Requests\Admin\Common\MultiDeleteRequest;
 use App\Models\Expense;
 use App\Services\Accounting\ExpenseService;
+use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -36,13 +37,20 @@ class ExpenseController extends Controller
 
     public function store(StoreExpenseRequest $request): JsonResponse
     {
-        $expense = $this->expenseService->store($request->validated());
+        try {
+            $expense = $this->expenseService->store($request->validated());
 
-        return response()->json([
-            'message' => __('messages.general.created_success'),
-            'id' => $expense->id,
-            'voucher_url' => route('expenses.voucher', $expense->id),
-        ]);
+            return response()->json([
+                'message' => __('messages.general.created_success'),
+                'id' => $expense->id,
+                'voucher_url' => route('expenses.voucher', $expense->id),
+            ]);
+        } catch (DomainException $exception) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+                'errors' => [$exception->getMessage()],
+            ], 422);
+        }
     }
 
     public function edit(Expense $expense): View
@@ -52,13 +60,20 @@ class ExpenseController extends Controller
 
     public function update(UpdateExpenseRequest $request, Expense $expense): JsonResponse
     {
-        $this->expenseService->update($expense, $request->validated());
+        try {
+            $this->expenseService->update($expense, $request->validated());
 
-        return response()->json([
-            'message' => __('messages.general.updated_success'),
-            'id' => $expense->id,
-            'voucher_url' => route('expenses.voucher', $expense->id),
-        ]);
+            return response()->json([
+                'message' => __('messages.general.updated_success'),
+                'id' => $expense->id,
+                'voucher_url' => route('expenses.voucher', $expense->id),
+            ]);
+        } catch (DomainException $exception) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+                'errors' => [$exception->getMessage()],
+            ], 422);
+        }
     }
 
     public function destroy(Expense $expense): JsonResponse

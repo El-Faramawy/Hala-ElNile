@@ -94,7 +94,7 @@ class AccountStatementService
     }
 
     /**
-     * Build one row per contract using total contract price (total_price_eur) and received revenues.
+     * Build one row per contract using total_price_eur, supplier_cost_eur, and ALL revenues for contracts within the date filter.
      *
      * @return list<array<string, mixed>>
      */
@@ -103,11 +103,15 @@ class AccountStatementService
         $groups = [];
 
         foreach ($this->statementRepository->getAllContractsWithPrice() as $contract) {
-            $key = 'contract_'.$contract->id;
             $contractDate = $contract->issue_date?->format('Y-m-d')
                 ?? $contract->created_at?->format('Y-m-d')
                 ?? '';
 
+            if ($contractDate !== '' && ! $this->isDateWithinRange($contractDate, $dateFrom, $dateTo)) {
+                continue;
+            }
+
+            $key = 'contract_'.$contract->id;
             $subtitleParts = [];
             if (! empty($contract->job_title)) {
                 $subtitleParts[] = $contract->job_title;
@@ -119,43 +123,42 @@ class AccountStatementService
                 $subtitleParts[] = "تاريخ العقد: {$contractDate}";
             }
 
+            $totalPriceEur = (float) $contract->total_price_eur;
+            $supplierCostEur = (float) $contract->supplier_cost_eur;
+
             $groups[$key] = [
+                'contract_id' => $contract->id,
                 'title' => 'عقد #'.$contract->contract_code.' — '.$contract->applicant_name,
                 'subtitle' => implode(' | ', $subtitleParts),
                 'date' => $contractDate,
                 'due_egp' => 0.0,
-                'due_eur' => (float) $contract->total_price_eur,
+                'due_eur' => $totalPriceEur,
+                'supplier_cost_eur' => $supplierCostEur,
+                'net_profit_eur' => $totalPriceEur - $supplierCostEur,
+                'is_supplier_settled' => (bool) $contract->is_supplier_settled,
                 'paid_egp' => 0.0,
                 'paid_eur' => 0.0,
                 'payments' => [],
             ];
         }
 
+        // Attach ALL revenues for the included contracts (so remaining balance is never distorted by date_from/date_to).
         foreach ($this->statementRepository->getAllContractRevenues() as $revenue) {
-            $revenueDate = $revenue->transaction_date?->format('Y-m-d')
-                ?? $revenue->created_at?->format('Y-m-d')
-                ?? now()->format('Y-m-d');
-
-            if (! $this->isDateWithinRange($revenueDate, $dateFrom, $dateTo)) {
-                continue;
-            }
-
             $contract = $revenue->contractTracker;
             if ($contract === null) {
                 continue;
             }
 
             $key = 'contract_'.$contract->id;
+            if (! isset($groups[$key])) {
+                continue;
+            }
+
+            $revenueDate = $revenue->transaction_date?->format('Y-m-d')
+                ?? $revenue->created_at?->format('Y-m-d')
+                ?? now()->format('Y-m-d');
             $currency = $revenue->received_currency ?? 'EGP';
             $amount = (float) $revenue->amount;
-
-            if (! isset($groups[$key])) {
-                $groups[$key] = $this->initGroupRow(
-                    'عقد #'.$contract->contract_code.' — '.$contract->applicant_name,
-                    $contract->job_title ?? '',
-                    $revenueDate
-                );
-            }
 
             if ($currency === 'EUR') {
                 $groups[$key]['paid_eur'] += $amount;
@@ -179,7 +182,7 @@ class AccountStatementService
     }
 
     /**
-     * Group supplier statement into one row per contract (plus general items if any).
+     * Group supplier statement into one row per contract (filtered by contract date, keeping ALL payments for included contracts).
      *
      * @return list<array<string, mixed>>
      */
@@ -188,17 +191,25 @@ class AccountStatementService
         $groups = [];
 
         foreach ($this->statementRepository->getSupplierContracts($supplierId) as $contract) {
-            $key = 'contract_'.$contract->id;
             $contractDate = $contract->issue_date?->format('Y-m-d')
                 ?? $contract->created_at?->format('Y-m-d')
                 ?? '';
 
+            if ($contractDate !== '' && ! $this->isDateWithinRange($contractDate, $dateFrom, $dateTo)) {
+                continue;
+            }
+
+            $key = 'contract_'.$contract->id;
             $groups[$key] = [
+                'contract_id' => $contract->id,
                 'title' => 'عقد #'.$contract->contract_code.' — '.$contract->applicant_name,
                 'subtitle' => trim(($contract->job_title ?? '').($contractDate ? " | تاريخ العقد: {$contractDate}" : ''), ' |'),
                 'date' => $contractDate,
                 'due_egp' => 0.0,
                 'due_eur' => (float) $contract->supplier_cost_eur,
+                'supplier_cost_eur' => (float) $contract->supplier_cost_eur,
+                'net_profit_eur' => 0.0,
+                'is_supplier_settled' => (bool) $contract->is_supplier_settled,
                 'paid_egp' => 0.0,
                 'paid_eur' => 0.0,
                 'payments' => [],
@@ -207,15 +218,24 @@ class AccountStatementService
 
         foreach ($this->statementRepository->getSupplierScheduledExpenses($supplierId) as $scheduledItem) {
             $contract = $scheduledItem->contractTracker;
+            $scheduledDate = $scheduledItem->next_due_date?->format('Y-m-d') ?? '';
             $key = $contract ? 'contract_'.$contract->id : 'general_supplier';
+
+            if ($contract && ! isset($groups[$key])) {
+                continue;
+            }
+            if (! $contract && $scheduledDate !== '' && ! $this->isDateWithinRange($scheduledDate, $dateFrom, $dateTo)) {
+                continue;
+            }
+
             $currency = $scheduledItem->currency ?? 'EGP';
             $amount = (float) $scheduledItem->amount;
 
             if (! isset($groups[$key])) {
                 $groups[$key] = $this->initGroupRow(
-                    $contract ? ('عقد #'.$contract->contract_code.' — '.$contract->applicant_name) : 'مصروفات ومستحقات عامة (بدون عقد)',
-                    $contract ? ($contract->job_title ?? '') : 'بنود غير مرتبطة بعقد محدد',
-                    $scheduledItem->next_due_date?->format('Y-m-d') ?? ''
+                    'مصروفات ومستحقات عامة (بدون عقد)',
+                    'بنود غير مرتبطة بعقد محدد',
+                    $scheduledDate
                 );
             }
 
@@ -231,19 +251,26 @@ class AccountStatementService
                 ?? $expense->created_at?->format('Y-m-d')
                 ?? now()->format('Y-m-d');
 
-            if (! $this->isDateWithinRange($expenseDate, $dateFrom, $dateTo)) {
+            $contract = $expense->contractTracker;
+            $key = $contract ? 'contract_'.$contract->id : 'general_supplier';
+
+            // For contract-linked expenses: keep ALL payments if the contract is in the filtered list.
+            // For general non-contract expenses: filter by expense date.
+            if ($contract) {
+                if (! isset($groups[$key])) {
+                    continue;
+                }
+            } elseif (! $this->isDateWithinRange($expenseDate, $dateFrom, $dateTo)) {
                 continue;
             }
 
-            $contract = $expense->contractTracker;
-            $key = $contract ? 'contract_'.$contract->id : 'general_supplier';
             $currency = $expense->currency ?? 'EGP';
             $amount = (float) $expense->amount;
 
             if (! isset($groups[$key])) {
                 $groups[$key] = $this->initGroupRow(
-                    $contract ? ('عقد #'.$contract->contract_code.' — '.$contract->applicant_name) : 'مصروفات عامة (بدون عقد)',
-                    $contract ? ($contract->job_title ?? '') : 'دفعات غير مرتبطة بعقد محدد',
+                    'مصروفات عامة (بدون عقد)',
+                    'دفعات غير مرتبطة بعقد محدد',
                     $expenseDate
                 );
             }
@@ -279,6 +306,11 @@ class AccountStatementService
         $groups = [];
 
         foreach ($this->statementRepository->getAdminScheduledExpenses($adminId) as $scheduledItem) {
+            $scheduledDate = $scheduledItem->next_due_date?->format('Y-m-d') ?? '';
+            if ($scheduledDate !== '' && ! $this->isDateWithinRange($scheduledDate, $dateFrom, $dateTo)) {
+                continue;
+            }
+
             $key = 'scheduled_'.$scheduledItem->id;
             $currency = $scheduledItem->currency ?? 'EGP';
             $amount = (float) $scheduledItem->amount;
@@ -286,7 +318,7 @@ class AccountStatementService
             $groups[$key] = $this->initGroupRow(
                 $scheduledItem->title,
                 'مستحق مجدول',
-                $scheduledItem->next_due_date?->format('Y-m-d') ?? ''
+                $scheduledDate
             );
 
             if ($currency === 'EUR') {
@@ -344,11 +376,15 @@ class AccountStatementService
     private function initGroupRow(string $title, string $subtitle, string $date): array
     {
         return [
+            'contract_id' => null,
             'title' => $title,
             'subtitle' => $subtitle,
             'date' => $date,
             'due_egp' => 0.0,
             'due_eur' => 0.0,
+            'supplier_cost_eur' => 0.0,
+            'net_profit_eur' => 0.0,
+            'is_supplier_settled' => false,
             'paid_egp' => 0.0,
             'paid_eur' => 0.0,
             'payments' => [],
@@ -439,12 +475,16 @@ class AccountStatementService
         $paidEgp = 0.0;
         $dueEur = 0.0;
         $paidEur = 0.0;
+        $supplierCostEur = 0.0;
+        $netProfitEur = 0.0;
 
         foreach ($rows as $row) {
             $dueEgp += (float) $row['due_egp'];
             $paidEgp += (float) $row['paid_egp'];
             $dueEur += (float) $row['due_eur'];
             $paidEur += (float) $row['paid_eur'];
+            $supplierCostEur += (float) ($row['supplier_cost_eur'] ?? 0);
+            $netProfitEur += (float) ($row['net_profit_eur'] ?? 0);
         }
 
         return [
@@ -454,6 +494,8 @@ class AccountStatementService
             'due_eur' => $dueEur,
             'paid_eur' => $paidEur,
             'remaining_eur' => $dueEur - $paidEur,
+            'supplier_cost_eur' => $supplierCostEur,
+            'net_profit_eur' => $netProfitEur,
         ];
     }
 }

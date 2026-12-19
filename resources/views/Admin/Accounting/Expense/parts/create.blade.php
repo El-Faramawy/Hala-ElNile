@@ -133,9 +133,33 @@
             <select name="contract_tracker_id" class="form-control select2-basic" id="contractSelect">
                 <option value="">-- اختر العقد أو ابحث بالاسم أو الكود --</option>
                 @foreach($contracts as $contract)
-                    <option value="{{ $contract->id }}">{{ $contract->applicant_name }} (كود: {{ $contract->contract_code }})</option>
+                    @php
+                        $supplierCostEur = (float) $contract->supplier_cost_eur;
+                        $paidToSupplierEur = (float) $contract->expenses->where('supplier_id', $contract->supplier_id)->sum('amount');
+                        $remainingSupplierEur = max(0, $supplierCostEur - $paidToSupplierEur);
+                    @endphp
+                    <option value="{{ $contract->id }}"
+                            data-supplier-id="{{ $contract->supplier_id ?? '' }}"
+                            data-supplier-cost="{{ $supplierCostEur }}"
+                            data-supplier-paid="{{ $paidToSupplierEur }}"
+                            data-supplier-remaining="{{ $remainingSupplierEur }}"
+                            data-settled="{{ $contract->is_supplier_settled ? '1' : '0' }}">
+                        {{ $contract->applicant_name }} (كود: {{ $contract->contract_code }})
+                        @if($contract->is_supplier_settled) — تم السداد للمورد @endif
+                    </option>
                 @endforeach
             </select>
+            <div class="mt-2 p-2 px-3 rounded border bg-light d-none" id="supplierContractBalanceBox">
+                <div class="d-flex flex-wrap justify-content-between align-items-center small font-weight-bold" style="gap: 8px;">
+                    <span>المستحق للمورد: <strong class="text-dark" id="scbCost">0.00 €</strong></span>
+                    <span>المدفوع سابقاً: <strong class="text-primary" id="scbPaid">0.00 €</strong></span>
+                    <span>المتبقي للمورد: <strong class="text-danger" id="scbRemaining">0.00 €</strong></span>
+                    <span class="badge badge-success d-none" id="scbSettledBadge">تم السداد للمورد</span>
+                </div>
+                <small class="text-danger font-weight-bold d-none mt-1" id="scbExceededWarning">
+                    المبلغ المدخل أكبر من المتبقي المستحق للمورد في هذا العقد!
+                </small>
+            </div>
         </div>
 
         <!-- Transaction Date -->
@@ -206,8 +230,52 @@
 
         $('#expenseCurrencySelect').on('change', function() {
             var curr = $(this).val();
-            $('#expenseCurrencySymbol').text(curr === 'EUR' ? '€' : 'ج.م');
+            $('#expenseCurrencySymbol').text(currencyLabel(curr));
+            updateSupplierBalanceBox();
         });
+
+        function currencyLabel(curr) {
+            return curr === 'EUR' ? '€' : 'ج.م';
+        }
+
+        function updateSupplierBalanceBox() {
+            var $amountInput = $('input[name="amount"]');
+            var selectedSupplierId = String($('#supplierSelect').val() || '');
+            var $selectedContract = $('#contractSelect').find(':selected');
+            var contractSupplierId = String($selectedContract.data('supplier-id') || '');
+            var supplierCost = parseFloat($selectedContract.data('supplier-cost')) || 0;
+            var supplierPaid = parseFloat($selectedContract.data('supplier-paid')) || 0;
+            var supplierRemaining = parseFloat($selectedContract.data('supplier-remaining')) || 0;
+            var isSettled = String($selectedContract.data('settled')) === '1';
+            var currency = $('#expenseCurrencySelect').val();
+
+            if (!selectedSupplierId || !$selectedContract.val() || selectedSupplierId !== contractSupplierId || supplierCost <= 0) {
+                $('#supplierContractBalanceBox').addClass('d-none');
+                $('#scbExceededWarning').addClass('d-none');
+                $amountInput.removeAttr('max');
+                return;
+            }
+
+            $('#scbCost').text(supplierCost.toFixed(2) + ' €');
+            $('#scbPaid').text(supplierPaid.toFixed(2) + ' €');
+            $('#scbRemaining').text(supplierRemaining.toFixed(2) + ' €')
+                .toggleClass('text-danger', supplierRemaining > 0)
+                .toggleClass('text-success', supplierRemaining <= 0);
+            $('#scbSettledBadge').toggleClass('d-none', !isSettled);
+            $('#supplierContractBalanceBox').removeClass('d-none');
+
+            if (currency === 'EUR') {
+                $amountInput.attr('max', supplierRemaining.toFixed(2));
+                var enteredAmount = parseFloat($amountInput.val()) || 0;
+                $('#scbExceededWarning').toggleClass('d-none', enteredAmount <= supplierRemaining + 0.01);
+            } else {
+                $amountInput.removeAttr('max');
+                $('#scbExceededWarning').addClass('d-none');
+            }
+        }
+
+        $('#supplierSelect, #contractSelect').on('change', updateSupplierBalanceBox);
+        $('input[name="amount"]').on('input', updateSupplierBalanceBox);
 
         $('input[name="expense_beneficiary"]').on('change', function() {
             var val = $(this).val();

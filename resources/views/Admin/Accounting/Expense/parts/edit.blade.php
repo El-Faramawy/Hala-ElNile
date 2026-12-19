@@ -87,7 +87,7 @@
         <!-- Beneficiary Supplier -->
         <div class="col-md-6 mb-3">
             <label class="form-label font-weight-bold">المورد (اختياري)</label>
-            <select name="supplier_id" class="form-control select2-basic">
+            <select name="supplier_id" id="editSupplierSelect" class="form-control select2-basic">
                 <option value="">-- بدون ربط بمورد --</option>
                 @foreach($suppliers as $supplier)
                     <option value="{{ $supplier->id }}" {{ $expense->supplier_id == $supplier->id ? 'selected' : '' }}>{{ $supplier->name }}</option>
@@ -98,14 +98,40 @@
         <!-- Beneficiary Contract -->
         <div class="col-md-12 mb-3">
             <label class="form-label font-weight-bold">العقد المرتبط (اختياري)</label>
-            <select name="contract_tracker_id" class="form-control select2-basic">
+            <select name="contract_tracker_id" id="editContractSelect" class="form-control select2-basic">
                 <option value="">-- بدون ربط بعقد --</option>
                 @foreach($contracts as $contract)
-                    <option value="{{ $contract->id }}" {{ $expense->contract_tracker_id == $contract->id ? 'selected' : '' }}>
+                    @php
+                        $supplierCostEur = (float) $contract->supplier_cost_eur;
+                        $paidExcludingCurrent = (float) $contract->expenses
+                            ->where('supplier_id', $contract->supplier_id)
+                            ->where('id', '!=', $expense->id)
+                            ->sum('amount');
+                        $remainingSupplierEur = max(0, $supplierCostEur - $paidExcludingCurrent);
+                    @endphp
+                    <option value="{{ $contract->id }}"
+                            data-supplier-id="{{ $contract->supplier_id ?? '' }}"
+                            data-supplier-cost="{{ $supplierCostEur }}"
+                            data-supplier-paid="{{ $paidExcludingCurrent }}"
+                            data-supplier-remaining="{{ $remainingSupplierEur }}"
+                            data-settled="{{ $contract->is_supplier_settled ? '1' : '0' }}"
+                            {{ $expense->contract_tracker_id == $contract->id ? 'selected' : '' }}>
                         {{ $contract->applicant_name }} (كود: {{ $contract->contract_code }})
+                        @if($contract->is_supplier_settled) — تم السداد للمورد @endif
                     </option>
                 @endforeach
             </select>
+            <div class="mt-2 p-2 px-3 rounded border bg-light d-none" id="editSupplierContractBalanceBox">
+                <div class="d-flex flex-wrap justify-content-between align-items-center small font-weight-bold" style="gap: 8px;">
+                    <span>المستحق للمورد: <strong class="text-dark" id="editScbCost">0.00 €</strong></span>
+                    <span>المدفوع بدون هذا السند: <strong class="text-primary" id="editScbPaid">0.00 €</strong></span>
+                    <span>المتاح للسداد: <strong class="text-danger" id="editScbRemaining">0.00 €</strong></span>
+                    <span class="badge badge-success d-none" id="editScbSettledBadge">تم السداد للمورد</span>
+                </div>
+                <small class="text-danger font-weight-bold d-none mt-1" id="editScbExceededWarning">
+                    المبلغ المدخل أكبر من المتبقي المستحق للمورد في هذا العقد!
+                </small>
+            </div>
         </div>
 
         <!-- Transaction Date -->
@@ -183,8 +209,49 @@
         $('#editExpenseCurrencySelect').on('change', function() {
             var curr = $(this).val();
             $('#editExpenseCurrencySymbol').text(curr === 'EUR' ? '€' : 'ج.م');
+            updateEditSupplierBalanceBox();
         });
 
+        function updateEditSupplierBalanceBox() {
+            var $amountInput = $('input[name="amount"]');
+            var selectedSupplierId = String($('#editSupplierSelect').val() || '');
+            var $selectedContract = $('#editContractSelect').find(':selected');
+            var contractSupplierId = String($selectedContract.data('supplier-id') || '');
+            var supplierCost = parseFloat($selectedContract.data('supplier-cost')) || 0;
+            var supplierPaid = parseFloat($selectedContract.data('supplier-paid')) || 0;
+            var supplierRemaining = parseFloat($selectedContract.data('supplier-remaining')) || 0;
+            var isSettled = String($selectedContract.data('settled')) === '1';
+            var currency = $('#editExpenseCurrencySelect').val();
+
+            if (!selectedSupplierId || !$selectedContract.val() || selectedSupplierId !== contractSupplierId || supplierCost <= 0) {
+                $('#editSupplierContractBalanceBox').addClass('d-none');
+                $('#editScbExceededWarning').addClass('d-none');
+                $amountInput.removeAttr('max');
+                return;
+            }
+
+            $('#editScbCost').text(supplierCost.toFixed(2) + ' €');
+            $('#editScbPaid').text(supplierPaid.toFixed(2) + ' €');
+            $('#editScbRemaining').text(supplierRemaining.toFixed(2) + ' €')
+                .toggleClass('text-danger', supplierRemaining > 0)
+                .toggleClass('text-success', supplierRemaining <= 0);
+            $('#editScbSettledBadge').toggleClass('d-none', !isSettled);
+            $('#editSupplierContractBalanceBox').removeClass('d-none');
+
+            if (currency === 'EUR') {
+                $amountInput.attr('max', supplierRemaining.toFixed(2));
+                var enteredAmount = parseFloat($amountInput.val()) || 0;
+                $('#editScbExceededWarning').toggleClass('d-none', enteredAmount <= supplierRemaining + 0.01);
+            } else {
+                $amountInput.removeAttr('max');
+                $('#editScbExceededWarning').addClass('d-none');
+            }
+        }
+
+        $('#editSupplierSelect, #editContractSelect').on('change', updateEditSupplierBalanceBox);
+        $('input[name="amount"]').on('input', updateEditSupplierBalanceBox);
+
         filterEditExpenseTypes(true);
+        updateEditSupplierBalanceBox();
     })();
 </script>

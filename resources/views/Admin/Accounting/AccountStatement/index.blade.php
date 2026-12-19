@@ -158,30 +158,57 @@
 
                 <div class="row">
                     @if($currencyFilter === 'both' || $currencyFilter === 'EUR')
-                        <div class="col-md-4 mb-2">
-                            <div class="p-3 rounded bg-light border">
-                                <small class="text-muted font-weight-bold d-block">إجمالي المستحق له (يورو)</small>
+                        <div class="col-md-{{ $isTotalMode ? '3' : '4' }} mb-2">
+                            <div class="p-3 rounded bg-light border h-100">
+                                <small class="text-muted font-weight-bold d-block">
+                                    {{ $isTotalMode ? 'إجمالي قيمة العقود (يورو)' : 'إجمالي المستحق له (يورو)' }}
+                                </small>
                                 <h4 class="font-weight-bold text-dark mb-0 mt-1">{{ number_format($summary['due_eur'], 2) }} €</h4>
                             </div>
                         </div>
-                        <div class="col-md-4 mb-2">
-                            <div class="p-3 rounded bg-light border">
-                                <small class="text-muted font-weight-bold d-block">إجمالي ما تم دفعه (يورو)</small>
+                        <div class="col-md-{{ $isTotalMode ? '3' : '4' }} mb-2">
+                            <div class="p-3 rounded bg-light border h-100">
+                                <small class="text-muted font-weight-bold d-block">
+                                    {{ $isTotalMode ? 'إجمالي المحصّل من العملاء (يورو)' : 'إجمالي ما تم دفعه (يورو)' }}
+                                </small>
                                 <h4 class="font-weight-bold text-primary mb-0 mt-1">{{ number_format($summary['paid_eur'], 2) }} €</h4>
                             </div>
                         </div>
-                        <div class="col-md-4 mb-2">
-                            <div class="p-3 rounded bg-light border">
-                                <small class="text-muted font-weight-bold d-block">المتبقي له (يورو)</small>
+                        <div class="col-md-{{ $isTotalMode ? '2' : '4' }} mb-2">
+                            <div class="p-3 rounded bg-light border h-100">
+                                <small class="text-muted font-weight-bold d-block">
+                                    {{ $isTotalMode ? 'المتبقي على العملاء (يورو)' : 'المتبقي له (يورو)' }}
+                                </small>
                                 @php $remainingEur = $summary['remaining_eur']; @endphp
                                 <h4 class="font-weight-bold mb-0 mt-1 {{ $remainingEur > 0 ? 'text-danger' : 'text-success' }}">
                                     {{ number_format($remainingEur, 2) }} €
                                 </h4>
                                 <small class="d-block text-muted">
-                                    {{ $remainingEur > 0 ? 'مبلغ متبقي على الشركة' : ($remainingEur < 0 ? 'مدفوع بالزيادة' : 'خالص بالكامل') }}
+                                    @if($isTotalMode)
+                                        {{ $remainingEur > 0 ? 'متبقي تحصيله' : 'محصّل بالكامل' }}
+                                    @else
+                                        {{ $remainingEur > 0 ? 'مبلغ متبقي على الشركة' : ($remainingEur < 0 ? 'مدفوع بالزيادة' : 'خالص بالكامل') }}
+                                    @endif
                                 </small>
                             </div>
                         </div>
+                        @if($isTotalMode)
+                            <div class="col-md-2 mb-2">
+                                <div class="p-3 rounded bg-light border h-100">
+                                    <small class="text-muted font-weight-bold d-block">إجمالي نصيب الموردين</small>
+                                    <h4 class="font-weight-bold text-warning mb-0 mt-1">{{ number_format($summary['supplier_cost_eur'], 2) }} €</h4>
+                                </div>
+                            </div>
+                            <div class="col-md-2 mb-2">
+                                <div class="p-3 rounded bg-light border h-100">
+                                    <small class="text-muted font-weight-bold d-block">صافي الربح الإجمالي</small>
+                                    @php $totalNetProfit = $summary['net_profit_eur']; @endphp
+                                    <h4 class="font-weight-bold mb-0 mt-1 {{ $totalNetProfit >= 0 ? 'text-success' : 'text-danger' }}">
+                                        {{ number_format($totalNetProfit, 2) }} €
+                                    </h4>
+                                </div>
+                            </div>
+                        @endif
                     @endif
 
                     @if($currencyFilter === 'both' || $currencyFilter === 'EGP')
@@ -223,8 +250,12 @@
                             <tr>
                                 <th class="text-white" style="width: 50px;">#</th>
                                 <th class="text-white">العقد / البند</th>
-                                <th class="text-white">إجمالي المستحق</th>
-                                <th class="text-white" style="min-width: 320px;">تفاصيل الدفعات المسددة</th>
+                                <th class="text-white">{{ $isTotalMode ? 'إجمالي العقد' : 'إجمالي المستحق' }}</th>
+                                @if($isTotalMode)
+                                    <th class="text-white">نصيب المورد</th>
+                                    <th class="text-white">صافي الربح</th>
+                                @endif
+                                <th class="text-white" style="min-width: 300px;">{{ $isTotalMode ? 'تفاصيل الدفعات المحصّلة' : 'تفاصيل الدفعات المسددة' }}</th>
                                 <th class="text-white">المتبقي</th>
                                 <th class="text-white">الحالة</th>
                             </tr>
@@ -234,7 +265,15 @@
                                 <tr>
                                     <td>{{ $rowIndex + 1 }}</td>
                                     <td>
-                                        <div class="font-weight-bold text-dark fs-14">{{ $row['title'] }}</div>
+                                        <div class="font-weight-bold text-dark fs-14">
+                                            @if(!empty($row['contract_id']))
+                                                <a href="{{ route('accounting.contracts.ledger', $row['contract_id']) }}" class="text-dark" style="text-decoration: underline;">
+                                                    {{ $row['title'] }}
+                                                </a>
+                                            @else
+                                                {{ $row['title'] }}
+                                            @endif
+                                        </div>
                                         @if(!empty($row['subtitle']))
                                             <small class="text-muted">{{ $row['subtitle'] }}</small>
                                         @endif
@@ -251,6 +290,14 @@
                                             @endif
                                         @endif
                                     </td>
+                                    @if($isTotalMode)
+                                        <td class="font-weight-bold text-warning text-nowrap">
+                                            {{ number_format((float) ($row['supplier_cost_eur'] ?? 0), 2) }} €
+                                        </td>
+                                        <td class="font-weight-bold text-nowrap {{ ($row['net_profit_eur'] ?? 0) >= 0 ? 'text-success' : 'text-danger' }}">
+                                            {{ number_format((float) ($row['net_profit_eur'] ?? 0), 2) }} €
+                                        </td>
+                                    @endif
                                     <td>
                                         @php
                                             $visiblePayments = collect($row['payments'])->filter(function ($payment) use ($currencyFilter) {
@@ -307,7 +354,9 @@
                                     </td>
                                     <td>
                                         @if($row['status_key'] === 'paid')
-                                            <span class="badge badge-success px-2 py-1">خالص</span>
+                                            <span class="badge badge-success px-2 py-1">
+                                                {{ (! $isTotalMode && $partyType === 'supplier' && !empty($row['is_supplier_settled'])) ? 'تم السداد للمورد' : 'خالص' }}
+                                            </span>
                                         @elseif($row['status_key'] === 'partial')
                                             <span class="badge badge-info px-2 py-1">مسدد جزئياً</span>
                                         @else
@@ -317,7 +366,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="text-center text-muted py-5">لا توجد عقود أو حركات مالية مسجلة لهذا الحساب حسب الفلاتر المحددة.</td>
+                                    <td colspan="{{ $isTotalMode ? 8 : 6 }}" class="text-center text-muted py-5">لا توجد عقود أو حركات مالية مسجلة لهذا الحساب حسب الفلاتر المحددة.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -333,6 +382,14 @@
                                             <div>{{ number_format($summary['due_egp'], 2) }} ج.م</div>
                                         @endif
                                     </td>
+                                    @if($isTotalMode)
+                                        <td class="text-warning text-nowrap">
+                                            إجمالي الموردين: {{ number_format($summary['supplier_cost_eur'], 2) }} €
+                                        </td>
+                                        <td class="text-nowrap {{ $summary['net_profit_eur'] >= 0 ? 'text-success' : 'text-danger' }}">
+                                            صافي الربح: {{ number_format($summary['net_profit_eur'], 2) }} €
+                                        </td>
+                                    @endif
                                     <td class="text-primary text-nowrap">
                                         @if($currencyFilter === 'both' || $currencyFilter === 'EUR')
                                             <div>إجمالي المدفوع: {{ number_format($summary['paid_eur'], 2) }} €</div>

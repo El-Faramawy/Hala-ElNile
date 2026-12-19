@@ -115,6 +115,20 @@ class ExpenseRepository
         return $this->model->with(['expenseType', 'treasury', 'contractTracker', 'supplier', 'admin', 'conversion'])->find($id);
     }
 
+    public function sumSupplierPaidEur(int $contractTrackerId, int $supplierId, ?int $excludeExpenseId = null): float
+    {
+        $query = $this->model->newQuery()
+            ->where('contract_tracker_id', $contractTrackerId)
+            ->where('supplier_id', $supplierId)
+            ->where('currency', 'EUR');
+
+        if ($excludeExpenseId !== null) {
+            $query->where('id', '!=', $excludeExpenseId);
+        }
+
+        return (float) $query->sum('amount');
+    }
+
     /**
      * @param  list<int>  $ids
      * @return Collection<int, Expense>

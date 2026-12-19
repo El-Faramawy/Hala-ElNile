@@ -66,6 +66,11 @@ class ContractTrackerRepository
     public function getAllActiveOrdered(): Collection
     {
         return $this->model->newQuery()
+            ->with([
+                'expenses' => fn ($expenseQuery) => $expenseQuery
+                    ->where('currency', 'EUR')
+                    ->whereNotNull('supplier_id'),
+            ])
             ->where('is_active', true)
             ->orderBy('applicant_name', 'asc')
             ->get();
