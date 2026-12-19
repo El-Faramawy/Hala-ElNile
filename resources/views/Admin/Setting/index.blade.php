@@ -3,17 +3,7 @@
 
 @push('admin_css')
     <link href="{{url('Admin')}}/assets/plugins/fileuploads/css/fileupload.css" rel="stylesheet" type="text/css" />
-    <style>
-        .cke_notification_warning,
-        .cke_notification {
-            display: none !important;
-        }
-
-        .cke_contents {
-            min-height: 240px !important;
-            height: 240px !important;
-        }
-    </style>
+    @include('Admin.Setting.parts.styles')
 @endpush
 
 @section('content')
@@ -273,54 +263,5 @@
     <script src="{{url('Admin')}}/assets/plugins/fileuploads/js/fileupload.js"></script>
     <script src="{{url('Admin')}}/assets/plugins/fileuploads/js/file-upload.js"></script>
     <script src="https://cdn.ckeditor.com/4.22.1/full/ckeditor.js"></script>
-    <script>
-        if (typeof CKEDITOR !== 'undefined') {
-            CKEDITOR.config.versionCheck = false;
-        }
-
-        $(document).ready(function () {
-            if (typeof CKEDITOR !== 'undefined') {
-                CKEDITOR.config.versionCheck = false;
-            }
-
-            var editors = [
-                { id: 'about_us', dir: 'rtl', lang: 'ar' },
-                { id: 'terms_conditions', dir: 'rtl', lang: 'ar' },
-                { id: 'privacy_policy', dir: 'rtl', lang: 'ar' }
-            ];
-
-            editors.forEach(function (item) {
-                if ($('#' + item.id).length) {
-                    CKEDITOR.replace(item.id, {
-                        versionCheck: false,
-                        contentsLangDirection: item.dir,
-                        language: item.lang,
-                        height: 240,
-                        allowedContent: true,
-                        toolbar: 'Full'
-                    });
-                }
-            });
-
-            $('#settingsForm').on('submit', function () {
-                if (typeof CKEDITOR !== 'undefined') {
-                    for (var instance in CKEDITOR.instances) {
-                        if (CKEDITOR.instances.hasOwnProperty(instance)) {
-                            CKEDITOR.instances[instance].updateElement();
-                        }
-                    }
-                }
-            });
-
-            $('a[data-toggle="tab"]').on('shown.bs.tab', function () {
-                if (typeof CKEDITOR !== 'undefined') {
-                    for (var instance in CKEDITOR.instances) {
-                        if (CKEDITOR.instances.hasOwnProperty(instance)) {
-                            CKEDITOR.instances[instance].resize('100%', 240);
-                        }
-                    }
-                }
-            });
-        });
-    </script>
+    @include('Admin.Setting.parts.scripts')
 @endpush

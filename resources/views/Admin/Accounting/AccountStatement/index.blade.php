@@ -5,32 +5,7 @@
 @endsection
 
 @push('admin_css')
-    <style>
-        @media print {
-            .app-sidebar, .app-header, .no-print {
-                display: none !important;
-            }
-            .app-content {
-                margin: 0 !important;
-                padding: 0 !important;
-            }
-            .card {
-                box-shadow: none !important;
-                border: 1px solid #dee2e6 !important;
-            }
-        }
-        .payment-item-row {
-            padding: 6px 10px;
-            border-radius: 6px;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            margin-bottom: 6px;
-            font-size: 13px;
-        }
-        .payment-item-row:last-child {
-            margin-bottom: 0;
-        }
-    </style>
+    @include('Admin.Accounting.AccountStatement.parts.styles')
 @endpush
 
 @section('content')
@@ -134,7 +109,7 @@
 
     @if($isTotalMode || $selectedParty)
         <!-- Party Header & Summary Cards -->
-        <div class="card mb-3 border-0 shadow-sm" style="border-radius: 12px;">
+        <div class="card mb-3 border-0 shadow-sm statement-summary-card" style="border-radius: 12px;">
             <div class="card-body p-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom">
                     <div>
@@ -156,86 +131,66 @@
                     </div>
                 </div>
 
-                <div class="row">
+                <div class="row statement-summary-row">
                     @if($currencyFilter === 'both' || $currencyFilter === 'EUR')
-                        <div class="col-md-{{ $isTotalMode ? '3' : '4' }} mb-2">
-                            <div class="p-3 rounded bg-light border h-100">
-                                <small class="text-muted font-weight-bold d-block">
-                                    {{ $isTotalMode ? 'إجمالي قيمة العقود (يورو)' : 'إجمالي المستحق له (يورو)' }}
-                                </small>
-                                <h4 class="font-weight-bold text-dark mb-0 mt-1">{{ number_format($summary['due_eur'], 2) }} €</h4>
-                            </div>
-                        </div>
-                        <div class="col-md-{{ $isTotalMode ? '3' : '4' }} mb-2">
-                            <div class="p-3 rounded bg-light border h-100">
-                                <small class="text-muted font-weight-bold d-block">
-                                    {{ $isTotalMode ? 'إجمالي المحصّل من العملاء (يورو)' : 'إجمالي ما تم دفعه (يورو)' }}
-                                </small>
-                                <h4 class="font-weight-bold text-primary mb-0 mt-1">{{ number_format($summary['paid_eur'], 2) }} €</h4>
-                            </div>
-                        </div>
-                        <div class="col-md-{{ $isTotalMode ? '2' : '4' }} mb-2">
-                            <div class="p-3 rounded bg-light border h-100">
-                                <small class="text-muted font-weight-bold d-block">
-                                    {{ $isTotalMode ? 'المتبقي على العملاء (يورو)' : 'المتبقي له (يورو)' }}
-                                </small>
-                                @php $remainingEur = $summary['remaining_eur']; @endphp
-                                <h4 class="font-weight-bold mb-0 mt-1 {{ $remainingEur > 0 ? 'text-danger' : 'text-success' }}">
-                                    {{ number_format($remainingEur, 2) }} €
-                                </h4>
-                                <small class="d-block text-muted">
-                                    @if($isTotalMode)
-                                        {{ $remainingEur > 0 ? 'متبقي تحصيله' : 'محصّل بالكامل' }}
-                                    @else
-                                        {{ $remainingEur > 0 ? 'مبلغ متبقي على الشركة' : ($remainingEur < 0 ? 'مدفوع بالزيادة' : 'خالص بالكامل') }}
-                                    @endif
-                                </small>
-                            </div>
-                        </div>
+                        @php
+                            $remainingEur = $summary['remaining_eur'];
+                            $remainingEurSubtitle = $isTotalMode
+                                ? ($remainingEur > 0 ? 'متبقي تحصيله' : 'محصّل بالكامل')
+                                : ($remainingEur > 0 ? 'مبلغ متبقي على الشركة' : ($remainingEur < 0 ? 'مدفوع بالزيادة' : 'خالص بالكامل'));
+                        @endphp
+                        <x-accounting.summary-card
+                            :col="$isTotalMode ? 'col-md-3 mb-2' : 'col-md-4 mb-2'"
+                            :label="$isTotalMode ? 'إجمالي قيمة العقود (يورو)' : 'إجمالي المستحق له (يورو)'"
+                            :value="number_format($summary['due_eur'], 2) . ' €'"
+                        />
+                        <x-accounting.summary-card
+                            :col="$isTotalMode ? 'col-md-3 mb-2' : 'col-md-4 mb-2'"
+                            :label="$isTotalMode ? 'إجمالي المحصّل من العملاء (يورو)' : 'إجمالي ما تم دفعه (يورو)'"
+                            :value="number_format($summary['paid_eur'], 2) . ' €'"
+                            value-class="text-primary"
+                        />
+                        <x-accounting.summary-card
+                            :col="$isTotalMode ? 'col-md-2 mb-2' : 'col-md-4 mb-2'"
+                            :label="$isTotalMode ? 'المتبقي على العملاء (يورو)' : 'المتبقي له (يورو)'"
+                            :value="number_format($remainingEur, 2) . ' €'"
+                            :value-class="$remainingEur > 0 ? 'text-danger' : 'text-success'"
+                            :subtitle="$remainingEurSubtitle"
+                        />
                         @if($isTotalMode)
-                            <div class="col-md-2 mb-2">
-                                <div class="p-3 rounded bg-light border h-100">
-                                    <small class="text-muted font-weight-bold d-block">إجمالي نصيب الموردين</small>
-                                    <h4 class="font-weight-bold text-warning mb-0 mt-1">{{ number_format($summary['supplier_cost_eur'], 2) }} €</h4>
-                                </div>
-                            </div>
-                            <div class="col-md-2 mb-2">
-                                <div class="p-3 rounded bg-light border h-100">
-                                    <small class="text-muted font-weight-bold d-block">صافي الربح الإجمالي</small>
-                                    @php $totalNetProfit = $summary['net_profit_eur']; @endphp
-                                    <h4 class="font-weight-bold mb-0 mt-1 {{ $totalNetProfit >= 0 ? 'text-success' : 'text-danger' }}">
-                                        {{ number_format($totalNetProfit, 2) }} €
-                                    </h4>
-                                </div>
-                            </div>
+                            @php $totalNetProfit = $summary['net_profit_eur']; @endphp
+                            <x-accounting.summary-card
+                                col="col-md-2 mb-2"
+                                label="إجمالي نصيب الموردين"
+                                :value="number_format($summary['supplier_cost_eur'], 2) . ' €'"
+                                value-class="text-warning"
+                            />
+                            <x-accounting.summary-card
+                                col="col-md-2 mb-2"
+                                label="صافي الربح الإجمالي"
+                                :value="number_format($totalNetProfit, 2) . ' €'"
+                                :value-class="$totalNetProfit >= 0 ? 'text-success' : 'text-danger'"
+                            />
                         @endif
                     @endif
 
                     @if($currencyFilter === 'both' || $currencyFilter === 'EGP')
-                        <div class="col-md-4 mb-2">
-                            <div class="p-3 rounded bg-light border">
-                                <small class="text-muted font-weight-bold d-block">إجمالي المستحق له (جنيه مصري)</small>
-                                <h4 class="font-weight-bold text-dark mb-0 mt-1">{{ number_format($summary['due_egp'], 2) }} ج.م</h4>
-                            </div>
-                        </div>
-                        <div class="col-md-4 mb-2">
-                            <div class="p-3 rounded bg-light border">
-                                <small class="text-muted font-weight-bold d-block">إجمالي ما تم دفعه (جنيه مصري)</small>
-                                <h4 class="font-weight-bold text-primary mb-0 mt-1">{{ number_format($summary['paid_egp'], 2) }} ج.م</h4>
-                            </div>
-                        </div>
-                        <div class="col-md-4 mb-2">
-                            <div class="p-3 rounded bg-light border">
-                                <small class="text-muted font-weight-bold d-block">المتبقي له (جنيه مصري)</small>
-                                @php $remainingEgp = $summary['remaining_egp']; @endphp
-                                <h4 class="font-weight-bold mb-0 mt-1 {{ $remainingEgp > 0 ? 'text-danger' : 'text-success' }}">
-                                    {{ number_format($remainingEgp, 2) }} ج.م
-                                </h4>
-                                <small class="d-block text-muted">
-                                    {{ $remainingEgp > 0 ? 'مبلغ متبقي على الشركة' : ($remainingEgp < 0 ? 'مدفوع بالزيادة' : 'خالص بالكامل') }}
-                                </small>
-                            </div>
-                        </div>
+                        @php $remainingEgp = $summary['remaining_egp']; @endphp
+                        <x-accounting.summary-card
+                            label="إجمالي المستحق له (جنيه مصري)"
+                            :value="number_format($summary['due_egp'], 2) . ' ج.م'"
+                        />
+                        <x-accounting.summary-card
+                            label="إجمالي ما تم دفعه (جنيه مصري)"
+                            :value="number_format($summary['paid_egp'], 2) . ' ج.م'"
+                            value-class="text-primary"
+                        />
+                        <x-accounting.summary-card
+                            label="المتبقي له (جنيه مصري)"
+                            :value="number_format($remainingEgp, 2) . ' ج.م'"
+                            :value-class="$remainingEgp > 0 ? 'text-danger' : 'text-success'"
+                            :subtitle="$remainingEgp > 0 ? 'مبلغ متبقي على الشركة' : ($remainingEgp < 0 ? 'مدفوع بالزيادة' : 'خالص بالكامل')"
+                        />
                     @endif
                 </div>
             </div>
@@ -244,20 +199,20 @@
         <!-- Grouped Statement Table -->
         <div class="card border-0 shadow-sm" style="border-radius: 12px;">
             <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover table-bordered align-middle mb-0">
+                <div class="table-responsive statement-table-wrap">
+                    <table class="table table-hover table-bordered align-middle mb-0 statement-table">
                         <thead class="admin-table-header text-white">
                             <tr>
-                                <th class="text-white" style="width: 50px;">#</th>
-                                <th class="text-white">العقد / البند</th>
-                                <th class="text-white">{{ $isTotalMode ? 'إجمالي العقد' : 'إجمالي المستحق' }}</th>
+                                <th class="text-white statement-col-index" style="width: 50px;">#</th>
+                                <th class="text-white statement-col-title">العقد / البند</th>
+                                <th class="text-white statement-col-amount">{{ $isTotalMode ? 'إجمالي العقد' : 'إجمالي المستحق' }}</th>
                                 @if($isTotalMode)
-                                    <th class="text-white">نصيب المورد</th>
-                                    <th class="text-white">صافي الربح</th>
+                                    <th class="text-white statement-col-amount">نصيب المورد</th>
+                                    <th class="text-white statement-col-amount">صافي الربح</th>
                                 @endif
-                                <th class="text-white" style="min-width: 300px;">{{ $isTotalMode ? 'تفاصيل الدفعات المحصّلة' : 'تفاصيل الدفعات المسددة' }}</th>
-                                <th class="text-white">المتبقي</th>
-                                <th class="text-white">الحالة</th>
+                                <th class="text-white statement-col-payments">{{ $isTotalMode ? 'تفاصيل الدفعات المحصّلة' : 'تفاصيل الدفعات المسددة' }}</th>
+                                <th class="text-white statement-col-amount">المتبقي</th>
+                                <th class="text-white statement-col-status">الحالة</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -429,34 +384,5 @@
 @endsection
 
 @push('admin_js')
-    <script>
-        function printStatement() {
-            var previousTitle = document.title;
-            document.title = @json($printTitle);
-            window.print();
-            setTimeout(function () {
-                document.title = previousTitle;
-            }, 500);
-        }
-
-        $(function () {
-            if ($.fn.select2) {
-                $('.select2-statement').select2({
-                    width: '100%',
-                    dir: 'rtl'
-                });
-            }
-
-            $('#party_type').on('change', function () {
-                var selectedType = $(this).val();
-                if (selectedType === 'supplier') {
-                    $('#supplier_select_wrap').show();
-                    $('#admin_select_wrap').hide();
-                } else {
-                    $('#supplier_select_wrap').hide();
-                    $('#admin_select_wrap').show();
-                }
-            });
-        });
-    </script>
+    @include('Admin.Accounting.AccountStatement.parts.scripts')
 @endpush

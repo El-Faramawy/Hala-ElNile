@@ -5,24 +5,7 @@
 @endsection
 
 @push('admin_css')
-<style>
-    @media print {
-        .no-print, .nav-tabs, .btn, .modal, .app-sidebar, .app-header, .page-header {
-            display: none !important;
-        }
-        .tab-content > .tab-pane {
-            display: none !important;
-        }
-        .tab-content > .tab-pane.active {
-            display: block !important;
-            opacity: 1 !important;
-        }
-        .app-content {
-            margin: 0 !important;
-            padding: 0 !important;
-        }
-    }
-</style>
+@include('Admin.Accounting.Contract.parts.ledger-styles')
 @endpush
 
 @section('content')
@@ -73,33 +56,41 @@
                     </div>
                     <div class="card-body">
                         <div class="row text-center">
-                            <div class="col-12 col-sm-6 col-md-3 mb-3">
-                                <div class="p-3 bg-light rounded border h-100">
-                                    <small class="text-muted font-weight-bold d-block">قيمة العقد المتفق عليها:</small>
-                                    <h3 class="font-weight-bold text-dark mb-1 mt-1">{{ number_format($totalPriceEur, 2) }} €</h3>
-                                    <button type="button" class="btn btn-xs btn-outline-warning font-weight-bold mt-1 no-print" data-toggle="modal" data-target="#editLedgerPriceModal">
-                                        <i class="fa fa-edit ml-1"></i> تعديل السعر
-                                    </button>
-                                </div>
-                            </div>
-                            <div class="col-12 col-sm-6 col-md-3 mb-3">
-                                <div class="p-3 bg-light rounded border h-100">
-                                    <small class="text-muted font-weight-bold d-block">إجمالي المسدد من العميل:</small>
-                                    <h3 class="font-weight-bold text-success mb-0 mt-1">{{ number_format($collectedEur, 2) }} €</h3>
-                                </div>
-                            </div>
-                            <div class="col-12 col-sm-6 col-md-3 mb-3">
-                                <div class="p-3 bg-light rounded border h-100">
-                                    <small class="text-muted font-weight-bold d-block">المتبقي على العميل:</small>
-                                    <h3 class="font-weight-bold text-danger mb-0 mt-1">{{ number_format($remainingEur, 2) }} €</h3>
-                                </div>
-                            </div>
-                            <div class="col-12 col-sm-6 col-md-3 mb-3">
-                                <div class="p-3 bg-light rounded border h-100">
-                                    <small class="text-muted font-weight-bold d-block">نسبة السداد:</small>
-                                    <h3 class="font-weight-bold text-primary mb-0 mt-1">{{ $percent }}%</h3>
-                                </div>
-                            </div>
+                            <x-accounting.summary-card
+                                col="col-12 col-sm-6 col-md-3 mb-3"
+                                label="قيمة العقد المتفق عليها:"
+                                :value="number_format($totalPriceEur, 2) . ' €'"
+                                heading="h3"
+                                :centered="true"
+                            >
+                                <button type="button" class="btn btn-xs btn-outline-warning font-weight-bold mt-2 no-print" data-toggle="modal" data-target="#editLedgerPriceModal">
+                                    <i class="fa fa-edit ml-1"></i> تعديل السعر
+                                </button>
+                            </x-accounting.summary-card>
+                            <x-accounting.summary-card
+                                col="col-12 col-sm-6 col-md-3 mb-3"
+                                label="إجمالي المسدد من العميل:"
+                                :value="number_format($collectedEur, 2) . ' €'"
+                                value-class="text-success"
+                                heading="h3"
+                                :centered="true"
+                            />
+                            <x-accounting.summary-card
+                                col="col-12 col-sm-6 col-md-3 mb-3"
+                                label="المتبقي على العميل:"
+                                :value="number_format($remainingEur, 2) . ' €'"
+                                value-class="text-danger"
+                                heading="h3"
+                                :centered="true"
+                            />
+                            <x-accounting.summary-card
+                                col="col-12 col-sm-6 col-md-3 mb-3"
+                                label="نسبة السداد:"
+                                :value="$percent . '%'"
+                                value-class="text-primary"
+                                heading="h3"
+                                :centered="true"
+                            />
                         </div>
 
                         <div class="progress mt-2" style="height: 12px; border-radius: 6px;">
@@ -601,110 +592,5 @@
 @endsection
 
 @push('admin_js')
-<script>
-    $('#toggleSupplierPrint').on('change', function() {
-        if ($(this).is(':checked')) {
-            $('#supplierAllocationCard').removeClass('d-print-none');
-        } else {
-            $('#supplierAllocationCard').addClass('d-print-none');
-        }
-    });
-
-    $('#addInstallmentForm').on('submit', function(e) {
-        e.preventDefault();
-        var $btn = $('#saveInstallmentBtn');
-        $btn.prop('disabled', true);
-
-        $.ajax({
-            url: "{{ route('accounting.installments.store') }}",
-            type: 'POST',
-            data: $(this).serialize(),
-            success: function(res) {
-                $('#addInstallmentModal').modal('hide');
-                Swal.fire({ icon: 'success', title: 'تم بنجاح', text: res.message }).then(() => {
-                    location.reload();
-                });
-            },
-            error: function() {
-                $btn.prop('disabled', false);
-                Swal.fire({ icon: 'error', title: 'خطأ', text: 'تأكد من البيانات المدخلة.' });
-            }
-        });
-    });
-
-    $(document).on('click', '.mark-paid-btn', function() {
-        $('#paidInstallmentId').val($(this).data('id'));
-        $('#markPaidModal').modal('show');
-    });
-
-    $('#markPaidForm').on('submit', function(e) {
-        e.preventDefault();
-        var id = $('#paidInstallmentId').val();
-        var $btn = $('#confirmPaidBtn');
-        $btn.prop('disabled', true);
-
-        $.ajax({
-            url: "{{ url('accounting/overdue') }}/" + id + "/mark-paid",
-            type: 'POST',
-            data: $(this).serialize(),
-            success: function(res) {
-                $('#markPaidModal').modal('hide');
-                Swal.fire({ icon: 'success', title: 'تم السداد', text: res.message }).then(() => {
-                    location.reload();
-                });
-            },
-            error: function() {
-                $btn.prop('disabled', false);
-                Swal.fire({ icon: 'error', title: 'خطأ', text: 'حدث خطأ أثناء تأكيد السداد.' });
-            }
-        });
-    });
-
-    $(document).on('click', '.delete-installment-btn', function() {
-        var id = $(this).data('id');
-        Swal.fire({
-            title: 'حذف الدفعة المجدولة؟',
-            text: 'لن تتمكن من استرجاعها بعد الحذف.',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonText: 'نعم، حذف',
-            cancelButtonText: 'إلغاء'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                $.ajax({
-                    url: "{{ url('accounting/contracts/installments') }}/" + id,
-                    type: 'DELETE',
-                    data: { _token: "{{ csrf_token() }}" },
-                    success: function() {
-                        location.reload();
-                    }
-                });
-            }
-        });
-    });
-
-    $('#editLedgerPriceForm').off('submit').on('submit', function(e) {
-        e.preventDefault();
-        var $btn = $('#saveLedgerPriceBtn');
-        $btn.prop('disabled', true);
-
-        $.ajax({
-            url: "{{ route('accounting.contracts.updatePrice', $contractTracker->id) }}",
-            type: 'POST',
-            headers: { 'Accept': 'application/json' },
-            data: $(this).serialize(),
-            success: function(res) {
-                $('#editLedgerPriceModal').modal('hide');
-                Swal.fire({ icon: 'success', title: 'تم التحديث', text: res.message }).then(() => {
-                    location.reload();
-                });
-            },
-            error: function(xhr) {
-                $btn.prop('disabled', false);
-                var msg = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'حدث خطأ أثناء التحديث.';
-                Swal.fire({ icon: 'error', title: 'خطأ', text: msg });
-            }
-        });
-    });
-</script>
+@include('Admin.Accounting.Contract.parts.ledger-scripts')
 @endpush
