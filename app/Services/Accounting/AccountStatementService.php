@@ -23,9 +23,16 @@ class AccountStatementService
         $suppliers = $this->statementRepository->getAllSuppliers();
         $admins = $this->statementRepository->getAllAdmins();
 
-        $supplierId = ! empty($filters['supplier_id']) ? (int) $filters['supplier_id'] : null;
-        if ($partyType === 'supplier' && $supplierId === null && ! array_key_exists('supplier_id', $filters)) {
-            $supplierId = $suppliers->first()?->id;
+        $rawSupplierId = $filters['supplier_id'] ?? null;
+        $isTotalMode = $partyType === 'supplier' && $rawSupplierId === 'all';
+
+        $supplierId = null;
+        if ($partyType === 'supplier' && ! $isTotalMode) {
+            if (! empty($rawSupplierId)) {
+                $supplierId = (int) $rawSupplierId;
+            } elseif (! array_key_exists('supplier_id', $filters)) {
+                $supplierId = $suppliers->first()?->id;
+            }
         }
 
         $adminId = ! empty($filters['admin_id']) ? (int) $filters['admin_id'] : null;
@@ -39,22 +46,32 @@ class AccountStatementService
         $dateTo = ! empty($filters['date_to']) ? (string) $filters['date_to'] : null;
 
         $selectedParty = null;
+        $selectedPartyName = '';
         $groupedRows = [];
 
-        if ($partyType === 'supplier' && $supplierId !== null) {
+        if ($isTotalMode) {
+            $selectedPartyName = 'الإجمالي';
+            $groupedRows = $this->buildTotalContractsRows($dateFrom, $dateTo);
+        } elseif ($partyType === 'supplier' && $supplierId !== null) {
             $selectedParty = $this->statementRepository->findSupplier($supplierId);
             if ($selectedParty !== null) {
+                $selectedPartyName = (string) $selectedParty->name;
                 $groupedRows = $this->buildSupplierContractRows($supplierId, $dateFrom, $dateTo);
             }
         } elseif ($partyType === 'admin' && $adminId !== null) {
             $selectedParty = $this->statementRepository->findAdmin($adminId);
             if ($selectedParty !== null) {
+                $selectedPartyName = (string) $selectedParty->name;
                 $groupedRows = $this->buildAdminRows($adminId, $dateFrom, $dateTo);
             }
         }
 
         $filteredRows = $this->applyRowFilters($groupedRows, $currencyFilter, $statusFilter);
         $summary = $this->calculateSummary($filteredRows);
+        $reportDate = now()->format('Y-m-d');
+        $printTitle = $selectedPartyName !== ''
+            ? "كشف حساب ({$selectedPartyName}) - ({$reportDate})"
+            : 'كشف حساب الموردين والموظفين';
 
         return [
             'suppliers' => $suppliers,
@@ -62,7 +79,11 @@ class AccountStatementService
             'partyType' => $partyType,
             'supplierId' => $supplierId,
             'adminId' => $adminId,
+            'isTotalMode' => $isTotalMode,
             'selectedParty' => $selectedParty,
+            'selectedPartyName' => $selectedPartyName,
+            'reportDate' => $reportDate,
+            'printTitle' => $printTitle,
             'currencyFilter' => $currencyFilter,
             'statusFilter' => $statusFilter,
             'dateFrom' => $dateFrom,
@@ -70,6 +91,91 @@ class AccountStatementService
             'statementRows' => $filteredRows,
             'summary' => $summary,
         ];
+    }
+
+    /**
+     * Build one row per contract using total contract price (total_price_eur) and received revenues.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function buildTotalContractsRows(?string $dateFrom, ?string $dateTo): array
+    {
+        $groups = [];
+
+        foreach ($this->statementRepository->getAllContractsWithPrice() as $contract) {
+            $key = 'contract_'.$contract->id;
+            $contractDate = $contract->issue_date?->format('Y-m-d')
+                ?? $contract->created_at?->format('Y-m-d')
+                ?? '';
+
+            $subtitleParts = [];
+            if (! empty($contract->job_title)) {
+                $subtitleParts[] = $contract->job_title;
+            }
+            if ($contract->supplier !== null) {
+                $subtitleParts[] = 'المورد: '.$contract->supplier->name;
+            }
+            if ($contractDate !== '') {
+                $subtitleParts[] = "تاريخ العقد: {$contractDate}";
+            }
+
+            $groups[$key] = [
+                'title' => 'عقد #'.$contract->contract_code.' — '.$contract->applicant_name,
+                'subtitle' => implode(' | ', $subtitleParts),
+                'date' => $contractDate,
+                'due_egp' => 0.0,
+                'due_eur' => (float) $contract->total_price_eur,
+                'paid_egp' => 0.0,
+                'paid_eur' => 0.0,
+                'payments' => [],
+            ];
+        }
+
+        foreach ($this->statementRepository->getAllContractRevenues() as $revenue) {
+            $revenueDate = $revenue->transaction_date?->format('Y-m-d')
+                ?? $revenue->created_at?->format('Y-m-d')
+                ?? now()->format('Y-m-d');
+
+            if (! $this->isDateWithinRange($revenueDate, $dateFrom, $dateTo)) {
+                continue;
+            }
+
+            $contract = $revenue->contractTracker;
+            if ($contract === null) {
+                continue;
+            }
+
+            $key = 'contract_'.$contract->id;
+            $currency = $revenue->received_currency ?? 'EGP';
+            $amount = (float) $revenue->amount;
+
+            if (! isset($groups[$key])) {
+                $groups[$key] = $this->initGroupRow(
+                    'عقد #'.$contract->contract_code.' — '.$contract->applicant_name,
+                    $contract->job_title ?? '',
+                    $revenueDate
+                );
+            }
+
+            if ($currency === 'EUR') {
+                $groups[$key]['paid_eur'] += $amount;
+            } else {
+                $groups[$key]['paid_egp'] += $amount;
+            }
+
+            $description = ! empty($revenue->notes) ? $revenue->notes : 'دفعة محصّلة من العميل';
+
+            $groups[$key]['payments'][] = [
+                'amount' => $amount,
+                'currency' => $currency,
+                'description' => $description,
+                'date' => $revenueDate,
+                'reference' => 'سند قبض #'.$revenue->id,
+                'treasury' => $revenue->treasury?->name ?? '—',
+            ];
+        }
+
+        return $this->finalizeGroupRows(array_values($groups));
     }
 
     /**

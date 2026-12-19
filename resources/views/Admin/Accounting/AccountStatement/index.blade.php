@@ -1,7 +1,7 @@
 @extends('layouts.accounting.app')
 
 @section('page_title')
-    كشف حساب الموردين والموظفين
+    {{ $printTitle }}
 @endsection
 
 @push('admin_css')
@@ -46,8 +46,8 @@
                     <small class="text-muted">يعرض كل عقد في صف واحد مع تفاصيل الدفعات والمبلغ المتبقي بشكل واضح ومباشر</small>
                 </div>
             </div>
-            @if($selectedParty)
-                <button type="button" onclick="window.print()" class="btn btn-outline-success btn-sm font-weight-bold">
+            @if($isTotalMode || $selectedParty)
+                <button type="button" onclick="printStatement()" class="btn btn-outline-success btn-sm font-weight-bold">
                     <i class="fa fa-print ml-1"></i> طباعة كشف الحساب
                 </button>
             @endif
@@ -67,8 +67,9 @@
                     <div class="col-md-3 col-sm-6 mb-3" id="supplier_select_wrap" style="{{ $partyType === 'supplier' ? '' : 'display:none;' }}">
                         <label class="form-label font-weight-bold fs-12 text-muted mb-1">اختر المورد:</label>
                         <select name="supplier_id" id="supplier_id" class="form-control form-control-solid select2-statement w-100">
+                            <option value="all" {{ $isTotalMode ? 'selected' : '' }}>الإجمالي (إجمالي العقود)</option>
                             @foreach($suppliers as $supplier)
-                                <option value="{{ $supplier->id }}" {{ $supplierId === $supplier->id ? 'selected' : '' }}>
+                                <option value="{{ $supplier->id }}" {{ (! $isTotalMode && $supplierId === $supplier->id) ? 'selected' : '' }}>
                                     {{ $supplier->name }}
                                 </option>
                             @endforeach
@@ -131,23 +132,27 @@
         </div>
     </div>
 
-    @if($selectedParty)
+    @if($isTotalMode || $selectedParty)
         <!-- Party Header & Summary Cards -->
         <div class="card mb-3 border-0 shadow-sm" style="border-radius: 12px;">
             <div class="card-body p-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom">
                     <div>
                         <span class="badge badge-primary px-2 py-1 mb-1">
-                            {{ $partyType === 'supplier' ? 'كشف حساب مورد' : 'كشف حساب موظف' }}
+                            @if($isTotalMode)
+                                كشف حساب الإجمالي (جميع العقود)
+                            @else
+                                {{ $partyType === 'supplier' ? 'كشف حساب مورد' : 'كشف حساب موظف' }}
+                            @endif
                         </span>
-                        <h4 class="font-weight-bold text-dark mb-0">{{ $selectedParty->name }}</h4>
-                        @if(!empty($selectedParty->phone))
+                        <h4 class="font-weight-bold text-dark mb-0">{{ $printTitle }}</h4>
+                        @if(! $isTotalMode && !empty($selectedParty?->phone))
                             <small class="text-muted dir-ltr d-inline-block"><i class="fe fe-phone ml-1"></i>{{ $selectedParty->phone }}</small>
                         @endif
                     </div>
                     <div class="text-left">
                         <small class="text-muted d-block">تاريخ الاستخراج</small>
-                        <span class="font-weight-bold text-dark">{{ now()->format('Y-m-d H:i') }}</span>
+                        <span class="font-weight-bold text-dark">{{ $reportDate }}</span>
                     </div>
                 </div>
 
@@ -339,12 +344,12 @@
                                     <td class="text-nowrap">
                                         @if($currencyFilter === 'both' || $currencyFilter === 'EUR')
                                             <div class="{{ $summary['remaining_eur'] > 0 ? 'text-danger' : 'text-success' }}">
-                                                {{ number_format($summary['remaining_eur'], 2) }} €
+                                                إجمالي المتبقي: {{ number_format($summary['remaining_eur'], 2) }} €
                                             </div>
                                         @endif
                                         @if($currencyFilter === 'both' || $currencyFilter === 'EGP')
                                             <div class="{{ $summary['remaining_egp'] > 0 ? 'text-danger' : 'text-success' }}">
-                                                {{ number_format($summary['remaining_egp'], 2) }} ج.م
+                                                إجمالي المتبقي: {{ number_format($summary['remaining_egp'], 2) }} ج.م
                                             </div>
                                         @endif
                                     </td>
@@ -368,6 +373,15 @@
 
 @push('admin_js')
     <script>
+        function printStatement() {
+            var previousTitle = document.title;
+            document.title = @json($printTitle);
+            window.print();
+            setTimeout(function () {
+                document.title = previousTitle;
+            }, 500);
+        }
+
         $(function () {
             if ($.fn.select2) {
                 $('.select2-statement').select2({

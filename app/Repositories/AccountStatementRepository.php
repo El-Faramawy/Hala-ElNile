@@ -62,6 +62,31 @@ class AccountStatementRepository
     }
 
     /**
+     * @return Collection<int, ContractTracker>
+     */
+    public function getAllContractsWithPrice(): Collection
+    {
+        return $this->contractTrackerModel->newQuery()
+            ->with('supplier')
+            ->where('total_price_eur', '>', 0)
+            ->orderBy('created_at')
+            ->get();
+    }
+
+    /**
+     * @return Collection<int, Revenue>
+     */
+    public function getAllContractRevenues(): Collection
+    {
+        return $this->revenueModel->newQuery()
+            ->with(['treasury', 'contractTracker'])
+            ->whereNotNull('contract_tracker_id')
+            ->orderBy('transaction_date')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
      * @return Collection<int, Expense>
      */
     public function getSupplierExpenses(int $supplierId): Collection
