@@ -100,19 +100,6 @@ class AccountStatementRepository
     }
 
     /**
-     * @return Collection<int, Revenue>
-     */
-    public function getSupplierRevenues(int $supplierId): Collection
-    {
-        return $this->revenueModel->newQuery()
-            ->with(['treasury', 'contractTracker'])
-            ->where('supplier_id', $supplierId)
-            ->orderBy('transaction_date')
-            ->orderBy('id')
-            ->get();
-    }
-
-    /**
      * @return Collection<int, ScheduledItem>
      */
     public function getSupplierScheduledExpenses(int $supplierId): Collection

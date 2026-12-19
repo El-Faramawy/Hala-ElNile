@@ -12,7 +12,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ScheduledItemRepository
 {
-    public function __construct(protected ScheduledItem $model) {}
+    public function __construct(
+        protected ScheduledItem $model,
+        protected Installment $installmentModel
+    ) {}
 
     public function getDataTableQuery(array $filters = []): Builder
     {
@@ -44,6 +47,11 @@ class ScheduledItemRepository
     public function findById(int $id): ?ScheduledItem
     {
         return $this->model->find($id);
+    }
+
+    public function findWithExpenseType(int $id): ?ScheduledItem
+    {
+        return $this->model->newQuery()->with('expenseType')->find($id);
     }
 
     public function create(array $data): ScheduledItem
@@ -113,10 +121,12 @@ class ScheduledItemRepository
         $this->update($scheduledItem, $updatePayload);
 
         if ($scheduledItem->installment_id) {
-            Installment::whereKey($scheduledItem->installment_id)->update([
-                'status' => 'paid',
-                'paid_at' => $transactionDate,
-            ]);
+            $this->installmentModel->newQuery()
+                ->whereKey($scheduledItem->installment_id)
+                ->update([
+                    'status' => 'paid',
+                    'paid_at' => $transactionDate,
+                ]);
         }
     }
 

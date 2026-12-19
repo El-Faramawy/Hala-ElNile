@@ -12,7 +12,16 @@ use Illuminate\Database\Eloquent\Collection;
 
 class TravelerRepository
 {
-    public function __construct(protected Traveler $model) {}
+    public function __construct(
+        protected Traveler $model,
+        protected ContractTracker $contractTrackerModel,
+        protected JobApplication $jobApplicationModel
+    ) {}
+
+    public function countAll(): int
+    {
+        return $this->model->newQuery()->count();
+    }
 
     public function getDataTableQuery(): Builder
     {
@@ -67,8 +76,20 @@ class TravelerRepository
         $results = [];
         $seenKeys = [];
 
-        // 1. Search in ContractTracker
-        $trackers = ContractTracker::with('jobApplication.city')
+        $this->appendTrackerMatches($term, $results, $seenKeys);
+        $this->appendApplicationMatches($term, $results, $seenKeys);
+
+        return $results;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $results
+     * @param  array<string, bool>  $seenKeys
+     */
+    private function appendTrackerMatches(string $term, array &$results, array &$seenKeys): void
+    {
+        $trackers = $this->contractTrackerModel->newQuery()
+            ->with('jobApplication.city')
             ->where(function (Builder $builder) use ($term): void {
                 $builder->where('applicant_name', 'like', "%{$term}%")
                     ->orWhere('contract_code', 'like', "%{$term}%")
@@ -80,7 +101,7 @@ class TravelerRepository
         foreach ($trackers as $tracker) {
             $name = $tracker->applicant_name;
             $phone = $tracker->jobApplication?->phone ?? '';
-            $gov = $tracker->jobApplication?->city?->name ?? '';
+            $governorate = $tracker->jobApplication?->city?->name ?? '';
             $jobTitle = $tracker->job_title;
             $code = $tracker->contract_code;
 
@@ -91,16 +112,23 @@ class TravelerRepository
                     'source' => 'عقد ساري',
                     'name' => $name,
                     'phone' => $phone,
-                    'governorate' => $gov,
+                    'governorate' => $governorate,
                     'job_title' => $jobTitle,
                     'contract_code' => $code,
                     'label' => "{$name} (عقد: {$code}) - {$jobTitle}",
                 ];
             }
         }
+    }
 
-        // 2. Search in JobApplication
-        $applications = JobApplication::with('city', 'contractTracker')
+    /**
+     * @param  list<array<string, mixed>>  $results
+     * @param  array<string, bool>  $seenKeys
+     */
+    private function appendApplicationMatches(string $term, array &$results, array &$seenKeys): void
+    {
+        $applications = $this->jobApplicationModel->newQuery()
+            ->with(['city', 'contractTracker', 'job'])
             ->where(function (Builder $builder) use ($term): void {
                 $builder->where('name', 'like', "%{$term}%")
                     ->orWhere('phone', 'like', "%{$term}%")
@@ -110,12 +138,12 @@ class TravelerRepository
             ->take(8)
             ->get();
 
-        foreach ($applications as $app) {
-            $name = $app->name;
-            $phone = $app->phone;
-            $gov = $app->city?->name ?? '';
-            $jobTitle = $app->job_title ?? ($app->job?->title ?? '');
-            $code = $app->contractTracker?->contract_code ?? $app->code ?? '';
+        foreach ($applications as $jobApplication) {
+            $name = $jobApplication->name;
+            $phone = $jobApplication->phone;
+            $governorate = $jobApplication->city?->name ?? '';
+            $jobTitle = $jobApplication->job_title ?? ($jobApplication->job?->title ?? '');
+            $code = $jobApplication->contractTracker?->contract_code ?? $jobApplication->code ?? '';
 
             $key = $code ?: ($phone ?: $name);
             if (! isset($seenKeys[$key])) {
@@ -124,14 +152,12 @@ class TravelerRepository
                     'source' => 'طلب توظيف',
                     'name' => $name,
                     'phone' => $phone,
-                    'governorate' => $gov,
+                    'governorate' => $governorate,
                     'job_title' => $jobTitle,
                     'contract_code' => $code,
                     'label' => "{$name} (هاتف: {$phone}) - {$jobTitle}",
                 ];
             }
         }
-
-        return $results;
     }
 }

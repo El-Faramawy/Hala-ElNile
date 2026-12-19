@@ -41,8 +41,7 @@ class ExpenseService
      */
     public function getFormDependencies(?int $scheduledItemId = null): array
     {
-        $scheduledItem = $scheduledItemId ? $this->scheduledItemRepository->findById($scheduledItemId) : null;
-        $scheduledItem?->load('expenseType');
+        $scheduledItem = $scheduledItemId ? $this->scheduledItemRepository->findWithExpenseType($scheduledItemId) : null;
 
         $prefillAdminId = $scheduledItem?->admin_id;
         $prefillSupplierId = $scheduledItem?->supplier_id;
@@ -67,6 +66,22 @@ class ExpenseService
             'prefillOtherDetails' => $scheduledItem?->title ?? '',
             'prefillNotes' => $scheduledItem ? ($scheduledItem->notes ?: $scheduledItem->title) : '',
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function loadEditData(Expense $expense): array
+    {
+        $loadedExpense = $this->expenseRepository->loadWithType($expense);
+
+        return array_merge(
+            [
+                'expense' => $loadedExpense,
+                'currentCatId' => $loadedExpense->expenseType?->expense_category_id,
+            ],
+            $this->getFormDependencies()
+        );
     }
 
     public function getDataTable(array $filters = []): JsonResponse
@@ -97,11 +112,8 @@ class ExpenseService
             })
             ->addColumn('amount_formatted', function (Expense $expense): string {
                 $amount = number_format((float) $expense->amount, 2);
-                if ($expense->currency === 'EUR') {
-                    return '<span class="font-weight-bold text-danger fs-14">'.$amount.' €</span>';
-                }
 
-                return '<span class="font-weight-bold text-danger fs-14">'.$amount.' ج.م</span>';
+                return '<span class="font-weight-bold text-danger fs-14">'.$amount.' '.currencySymbol($expense->currency).'</span>';
             })
             ->addColumn('beneficiary', function (Expense $expense): string {
                 $badges = [];
@@ -181,10 +193,7 @@ class ExpenseService
     public function update(Expense $expense, array $data): bool
     {
         return DB::transaction(function () use ($expense, $data): bool {
-            $oldTreasury = $this->treasuryRepository->findById((int) $expense->treasury_id);
-            if ($oldTreasury) {
-                $this->treasuryRepository->incrementBalance($oldTreasury, (float) $expense->amount);
-            }
+            $this->revertExpenseEffects($expense, false);
 
             if (isset($data['image']) && $data['image'] instanceof UploadedFile) {
                 $data['image'] = $this->uploadImage($data['image'], 'expenses', $expense->image);
@@ -206,14 +215,7 @@ class ExpenseService
     public function delete(Expense $expense): bool
     {
         return DB::transaction(function () use ($expense): bool {
-            $treasury = $this->treasuryRepository->findById((int) $expense->treasury_id);
-            if ($treasury) {
-                $this->treasuryRepository->incrementBalance($treasury, (float) $expense->amount);
-            }
-
-            if ($expense->image) {
-                $this->uploadImage(null, 'expenses', $expense->image);
-            }
+            $this->revertExpenseEffects($expense);
 
             return $this->expenseRepository->delete($expense);
         });
@@ -222,20 +224,25 @@ class ExpenseService
     public function deleteMultiple(array $ids): int
     {
         return DB::transaction(function () use ($ids): int {
-            $expenses = $this->expenseRepository->getDataTableQuery()->whereIn('id', $ids)->get();
+            $expenses = $this->expenseRepository->findManyByIds($ids);
             foreach ($expenses as $expense) {
-                $treasury = $this->treasuryRepository->findById((int) $expense->treasury_id);
-                if ($treasury) {
-                    $this->treasuryRepository->incrementBalance($treasury, (float) $expense->amount);
-                }
-
-                if ($expense->image) {
-                    $this->uploadImage(null, 'expenses', $expense->image);
-                }
+                $this->revertExpenseEffects($expense);
             }
 
             return $this->expenseRepository->deleteMultiple($ids);
         });
+    }
+
+    private function revertExpenseEffects(Expense $expense, bool $deleteImage = true): void
+    {
+        $treasury = $this->treasuryRepository->findById((int) $expense->treasury_id);
+        if ($treasury) {
+            $this->treasuryRepository->incrementBalance($treasury, (float) $expense->amount);
+        }
+
+        if ($deleteImage && $expense->image) {
+            $this->uploadImage(null, 'expenses', $expense->image);
+        }
     }
 
     public function findById(int $id): ?Expense

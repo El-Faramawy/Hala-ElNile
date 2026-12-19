@@ -10,9 +10,9 @@ use App\Repositories\ExpenseRepository;
 use App\Repositories\ExpenseTypeRepository;
 use App\Repositories\RevenueRepository;
 use App\Repositories\TreasuryRepository;
+use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
 use Yajra\DataTables\DataTables;
 
 class ConversionService
@@ -76,50 +76,15 @@ class ConversionService
     {
         return DB::transaction(function () use ($data): Conversion {
             $revenueIds = array_map('intval', (array) $data['revenue_ids']);
-            if (empty($revenueIds)) {
-                throw new InvalidArgumentException('يجب تحديد إيراد واحد على الأقل للتحويل.');
-            }
-
-            $revenues = $this->revenueRepository->findManyByIds($revenueIds);
-            if ($revenues->isEmpty()) {
-                throw new InvalidArgumentException('لم يتم العثور على الإيرادات المحددة.');
-            }
-
-            $totalEgp = 0.0;
-            $expectedEur = 0.0;
-
-            foreach ($revenues as $revenue) {
-                if ($revenue->received_currency !== 'EGP') {
-                    throw new InvalidArgumentException("الإيراد رقم #{$revenue->id} ليس بالجنيه المصري.");
-                }
-                if ($revenue->conversion_id !== null) {
-                    throw new InvalidArgumentException("الإيراد رقم #{$revenue->id} تم تحويله مسبقاً.");
-                }
-
-                $totalEgp += (float) $revenue->amount;
-                $expectedEur += (float) ($revenue->eur_equivalent ?? 0.0);
-
-                // Deduct EGP from source treasury
-                $sourceTreasury = $this->treasuryRepository->findById((int) $revenue->treasury_id);
-                if ($sourceTreasury) {
-                    $this->treasuryRepository->decrementBalance($sourceTreasury, (float) $revenue->amount);
-                }
-            }
+            [$totalEgp, $expectedEur] = $this->collectAndDeductRevenues($revenueIds);
 
             $actualEur = (float) $data['actual_eur'];
             $diffEur = round($actualEur - $expectedEur, 2);
-
-            $diffType = 'matched';
-            if ($diffEur < 0) {
-                $diffType = 'loss';
-            } elseif ($diffEur > 0) {
-                $diffType = 'gain';
-            }
+            $diffType = $diffEur < 0 ? 'loss' : ($diffEur > 0 ? 'gain' : 'matched');
 
             $conversionDate = $data['conversion_date'] ?? now()->toDateString();
             $toTreasuryId = (int) $data['to_treasury_id'];
 
-            // 1. Create Conversion record
             $conversion = $this->conversionRepository->create([
                 'total_egp' => $totalEgp,
                 'expected_eur' => $expectedEur,
@@ -131,50 +96,100 @@ class ConversionService
                 'notes' => $data['notes'] ?? null,
             ]);
 
-            // 2. Mark revenues as converted
             $this->revenueRepository->markAsConverted($revenueIds, $conversion->id);
 
-            // 3. Deposit actual_eur into destination treasury
             $toTreasury = $this->treasuryRepository->findById($toTreasuryId);
             if ($toTreasury) {
                 $this->treasuryRepository->incrementBalance($toTreasury, $actualEur);
             }
 
-            // 4. Handle difference
-            if ($diffType === 'loss') {
-                $lossAmount = abs($diffEur);
-                $lossType = $this->expenseTypeRepository->getConversionLossType();
-
-                $expense = $this->expenseRepository->create([
-                    'expense_type_id' => $lossType->id,
-                    'treasury_id' => $toTreasuryId,
-                    'conversion_id' => $conversion->id,
-                    'currency' => 'EUR',
-                    'amount' => $lossAmount,
-                    'is_auto' => true,
-                    'transaction_date' => $conversionDate,
-                    'notes' => "فارق تحويل عملة تلقائي للعملية #{$conversion->id} (تم استلام {$actualEur} € بدلاً من {$expectedEur} €)",
-                ]);
-
-                $conversion->update(['diff_ref_id' => $expense->id]);
-            } elseif ($diffType === 'gain') {
-                $gainAmount = $diffEur;
-
-                $revenue = $this->revenueRepository->create([
-                    'treasury_id' => $toTreasuryId,
-                    'conversion_id' => $conversion->id,
-                    'received_currency' => 'EUR',
-                    'amount' => $gainAmount,
-                    'eur_equivalent' => $gainAmount,
-                    'transaction_date' => $conversionDate,
-                    'notes' => "باقي تحويل عملة تلقائي للعملية #{$conversion->id} (زيادة {$gainAmount} €)",
-                ]);
-
-                $conversion->update(['diff_ref_id' => $revenue->id]);
-            }
+            $this->settleConversionDifference($conversion, $diffType, $diffEur, $actualEur, $expectedEur);
 
             return $conversion;
         });
+    }
+
+    /**
+     * @param  list<int>  $revenueIds
+     * @return array{0: float, 1: float}
+     */
+    private function collectAndDeductRevenues(array $revenueIds): array
+    {
+        if (empty($revenueIds)) {
+            throw new DomainException('يجب تحديد إيراد واحد على الأقل للتحويل.');
+        }
+
+        $revenues = $this->revenueRepository->findManyByIds($revenueIds);
+        if ($revenues->isEmpty()) {
+            throw new DomainException('لم يتم العثور على الإيرادات المحددة.');
+        }
+
+        $totalEgp = 0.0;
+        $expectedEur = 0.0;
+
+        foreach ($revenues as $revenue) {
+            if ($revenue->received_currency !== 'EGP') {
+                throw new DomainException("الإيراد رقم #{$revenue->id} ليس بالجنيه المصري.");
+            }
+            if ($revenue->conversion_id !== null) {
+                throw new DomainException("الإيراد رقم #{$revenue->id} تم تحويله مسبقاً.");
+            }
+
+            $totalEgp += (float) $revenue->amount;
+            $expectedEur += (float) ($revenue->eur_equivalent ?? 0.0);
+
+            $sourceTreasury = $this->treasuryRepository->findById((int) $revenue->treasury_id);
+            if ($sourceTreasury) {
+                $this->treasuryRepository->decrementBalance($sourceTreasury, (float) $revenue->amount);
+            }
+        }
+
+        return [$totalEgp, $expectedEur];
+    }
+
+    private function settleConversionDifference(
+        Conversion $conversion,
+        string $diffType,
+        float $diffEur,
+        float $actualEur,
+        float $expectedEur
+    ): void {
+        $conversionDate = $conversion->conversion_date?->format('Y-m-d') ?? now()->toDateString();
+        $toTreasuryId = (int) $conversion->to_treasury_id;
+
+        if ($diffType === 'loss') {
+            $lossAmount = abs($diffEur);
+            $lossType = $this->expenseTypeRepository->getConversionLossType();
+
+            $expense = $this->expenseRepository->create([
+                'expense_type_id' => $lossType->id,
+                'treasury_id' => $toTreasuryId,
+                'conversion_id' => $conversion->id,
+                'currency' => 'EUR',
+                'amount' => $lossAmount,
+                'is_auto' => true,
+                'transaction_date' => $conversionDate,
+                'notes' => "فارق تحويل عملة تلقائي للعملية #{$conversion->id} (تم استلام {$actualEur} € بدلاً من {$expectedEur} €)",
+            ]);
+
+            $this->conversionRepository->update($conversion, ['diff_ref_id' => $expense->id]);
+
+            return;
+        }
+
+        if ($diffType === 'gain') {
+            $revenue = $this->revenueRepository->create([
+                'treasury_id' => $toTreasuryId,
+                'conversion_id' => $conversion->id,
+                'received_currency' => 'EUR',
+                'amount' => $diffEur,
+                'eur_equivalent' => $diffEur,
+                'transaction_date' => $conversionDate,
+                'notes' => "باقي تحويل عملة تلقائي للعملية #{$conversion->id} (زيادة {$diffEur} €)",
+            ]);
+
+            $this->conversionRepository->update($conversion, ['diff_ref_id' => $revenue->id]);
+        }
     }
 
     public function findById(int $id): ?Conversion

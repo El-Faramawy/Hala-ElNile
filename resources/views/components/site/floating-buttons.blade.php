@@ -3,11 +3,11 @@
      ========================================================================== -->
 @php
   $settings = $settings ?? setting();
-  $egyptWa = !empty($settings?->whatsapp) ? ltrim(preg_replace('/[^0-9]/', '', $settings->whatsapp), '0') : '';
+  $egyptWa = whatsappNumber($settings?->whatsapp);
   $egyptPhone = !empty($settings?->phone) ? preg_replace('/\s+/', '', $settings->phone) : '';
   $egyptEmail = $settings?->email ?? '';
 
-  $italyWa = !empty($settings?->italy_whatsapp) ? ltrim(preg_replace('/[^0-9]/', '', $settings->italy_whatsapp), '0') : '';
+  $italyWa = whatsappNumber($settings?->italy_whatsapp);
   $italyPhone = !empty($settings?->italy_phone) ? preg_replace('/\s+/', '', $settings->italy_phone) : '';
   $italyEmail = $settings?->italy_email ?? '';
 

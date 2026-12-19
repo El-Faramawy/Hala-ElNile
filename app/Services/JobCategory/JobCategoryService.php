@@ -70,11 +70,6 @@ class JobCategoryService
         return $this->jobCategoryRepository->deleteMultiple($ids);
     }
 
-    public function getJobCategories(): Collection
-    {
-        return $this->jobCategoryRepository->getAllActive();
-    }
-
     public function getJobCategoriesForWebsite(): Collection
     {
         return $this->jobCategoryRepository->getActiveForWebsite();

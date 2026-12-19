@@ -17,7 +17,7 @@
                         @endif
                     </div>
                     <div>
-                        <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $application->phone) }}" target="_blank" class="btn btn-sm btn-success font-monospace dir-ltr">
+                        <a href="https://wa.me/{{ whatsappNumber($application->phone) }}" target="_blank" class="btn btn-sm btn-success font-monospace dir-ltr">
                             <i class="fa fa-whatsapp mr-1"></i> {{ $application->phone }}
                         </a>
                     </div>

@@ -12,6 +12,11 @@ class FaqRepository
 {
     public function __construct(protected Faq $model) {}
 
+    public function countAll(): int
+    {
+        return $this->model->newQuery()->count();
+    }
+
     public function getDataTableQuery(): Builder
     {
         return $this->model->newQuery()->orderBy('sort_order', 'asc')->latest('id');
@@ -47,7 +52,8 @@ class FaqRepository
      */
     public function getFaqs(): Collection
     {
-        return $this->model
+        return $this->model->newQuery()
+            ->where('is_active', true)
             ->orderBy('sort_order', 'asc')
             ->orderBy('id', 'asc')
             ->get();

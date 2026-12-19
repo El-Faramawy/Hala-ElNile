@@ -6,10 +6,29 @@ namespace App\Repositories;
 
 use App\Models\ContactMessage;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class ContactMessageRepository
 {
     public function __construct(protected ContactMessage $model) {}
+
+    public function countAll(): int
+    {
+        return $this->model->newQuery()->count();
+    }
+
+    /**
+     * @return Collection<int, ContactMessage>
+     */
+    public function getRecentUnread(int $limit = 5): Collection
+    {
+        return $this->model->newQuery()
+            ->with('city')
+            ->where('is_read', false)
+            ->latest()
+            ->take($limit)
+            ->get();
+    }
 
     public function getDataTableQuery(): Builder
     {
@@ -32,11 +51,6 @@ class ContactMessageRepository
     public function update(ContactMessage $message, array $data): bool
     {
         return $message->update($data);
-    }
-
-    public function markAsRead(ContactMessage $message): bool
-    {
-        return $message->update(['is_read' => true]);
     }
 
     public function delete(ContactMessage $message): bool

@@ -13,7 +13,7 @@
                     </div>
                     <div class="col-sm-6">
                         <small class="text-muted d-block">رقم الهاتف / واتساب:</small>
-                        <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $message->phone) }}" target="_blank" class="fw-bold text-success font-monospace dir-ltr">
+                        <a href="https://wa.me/{{ whatsappNumber($message->phone) }}" target="_blank" class="fw-bold text-success font-monospace dir-ltr">
                             <i class="fa fa-whatsapp mr-1"></i> {{ $message->phone }}
                         </a>
                     </div>

@@ -58,12 +58,8 @@
 
         <x-form.input class="col-md-6 col-sm-12" title="صورة المعلم الإيطالي (اختياري - افتراضياً تُؤخذ من المعلم)" :required="false">
             <input type="file" class="form-control form-control-solid" name="landmark_image" accept="image/*"/>
-            @php
-                $currentLandmarkImg = $traveler->effective_landmark_image;
-                $currentLandmarkUrl = (file_exists(public_path($currentLandmarkImg)) || str_starts_with($currentLandmarkImg, 'Site/')) ? asset($currentLandmarkImg) : asset('storage/'.$currentLandmarkImg);
-            @endphp
             <div class="mt-2 d-flex align-items-center gap-2">
-                <img src="{{ $currentLandmarkUrl }}" class="rounded border shadow-sm" style="max-height: 55px;" alt="معلم إيطالي">
+                <img src="{{ get_file($traveler->effective_landmark_image) }}" class="rounded border shadow-sm" style="max-height: 55px;" alt="معلم إيطالي">
                 <small class="text-muted">الصورة الحالية للمعلم</small>
             </div>
         </x-form.input>

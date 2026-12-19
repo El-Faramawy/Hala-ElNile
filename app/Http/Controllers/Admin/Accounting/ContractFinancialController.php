@@ -41,15 +41,7 @@ class ContractFinancialController extends Controller
 
     public function ledger(ContractTracker $contractTracker): View
     {
-        $contractTracker->load([
-            'supplier',
-            'revenues.treasury',
-            'expenses.treasury',
-            'expenses.supplier',
-            'expenses.admin',
-            'expenses.expenseType.expenseCategory',
-            'installments',
-        ]);
+        $contractTracker = $this->dashboardService->getContractLedger($contractTracker);
         $treasuries = $this->treasuryService->getActiveTreasuries();
         $suppliers = $this->supplierService->getActiveSuppliers();
         $ledgerSummary = $this->dashboardService->getContractLedgerSummary($contractTracker);

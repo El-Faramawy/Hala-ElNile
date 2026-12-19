@@ -36,6 +36,23 @@ class RevenueService
     }
 
     /**
+     * Load active lookup collections and optional scheduled-item prefill data for revenue views.
+     *
+     * @return array<string, mixed>
+     */
+    public function getFormDependencies(?int $scheduledItemId = null): array
+    {
+        return array_merge(
+            [
+                'treasuries' => $this->treasuryRepository->getAllActive(),
+                'suppliers' => $this->supplierRepository->getAllActive(),
+                'contracts' => $this->contractTrackerRepository->getAllActiveOrdered(),
+            ],
+            $this->getPrefillData($scheduledItemId)
+        );
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function getPrefillData(?int $scheduledItemId = null): array
@@ -176,10 +193,7 @@ class RevenueService
     public function update(Revenue $revenue, array $data): bool
     {
         return DB::transaction(function () use ($revenue, $data): bool {
-            $oldTreasury = $this->treasuryRepository->findById((int) $revenue->treasury_id);
-            if ($oldTreasury) {
-                $this->treasuryRepository->decrementBalance($oldTreasury, (float) $revenue->amount);
-            }
+            $this->revertRevenueEffects($revenue, false);
 
             if ($data['received_currency'] === 'EUR') {
                 $data['eur_equivalent'] = $data['amount'];
@@ -205,14 +219,7 @@ class RevenueService
     public function delete(Revenue $revenue): bool
     {
         return DB::transaction(function () use ($revenue): bool {
-            $treasury = $this->treasuryRepository->findById((int) $revenue->treasury_id);
-            if ($treasury) {
-                $this->treasuryRepository->decrementBalance($treasury, (float) $revenue->amount);
-            }
-
-            if ($revenue->image) {
-                $this->uploadImage(null, 'revenues', $revenue->image);
-            }
+            $this->revertRevenueEffects($revenue);
 
             return $this->revenueRepository->delete($revenue);
         });
@@ -223,18 +230,23 @@ class RevenueService
         return DB::transaction(function () use ($ids): int {
             $revenues = $this->revenueRepository->findManyByIds($ids);
             foreach ($revenues as $revenue) {
-                $treasury = $this->treasuryRepository->findById((int) $revenue->treasury_id);
-                if ($treasury) {
-                    $this->treasuryRepository->decrementBalance($treasury, (float) $revenue->amount);
-                }
-
-                if ($revenue->image) {
-                    $this->uploadImage(null, 'revenues', $revenue->image);
-                }
+                $this->revertRevenueEffects($revenue);
             }
 
             return $this->revenueRepository->deleteMultiple($ids);
         });
+    }
+
+    private function revertRevenueEffects(Revenue $revenue, bool $deleteImage = true): void
+    {
+        $treasury = $this->treasuryRepository->findById((int) $revenue->treasury_id);
+        if ($treasury) {
+            $this->treasuryRepository->decrementBalance($treasury, (float) $revenue->amount);
+        }
+
+        if ($deleteImage && $revenue->image) {
+            $this->uploadImage(null, 'revenues', $revenue->image);
+        }
     }
 
     public function findById(int $id): ?Revenue

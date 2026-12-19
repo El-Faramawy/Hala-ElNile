@@ -12,6 +12,11 @@ class JobCategoryRepository
 {
     public function __construct(protected JobCategory $model) {}
 
+    public function countAll(): int
+    {
+        return $this->model->newQuery()->count();
+    }
+
     public function getDataTableQuery(): Builder
     {
         return $this->model->newQuery()->latest('id');
@@ -40,17 +45,6 @@ class JobCategoryRepository
     public function deleteMultiple(array $ids): int
     {
         return $this->model->whereIn('id', $ids)->delete();
-    }
-
-    /**
-     * @return Collection<int, JobCategory>
-     */
-    public function getAllActive(): Collection
-    {
-        return $this->model
-            ->where('is_active', true)
-            ->orderBy('sort_order', 'asc')
-            ->get();
     }
 
     /**

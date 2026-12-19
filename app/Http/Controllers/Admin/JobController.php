@@ -68,7 +68,7 @@ class JobController extends Controller
 
     public function multiDelete(MultiDeleteRequest $request): JsonResponse
     {
-        $ids = (array) $request->input('id');
+        $ids = (array) $request->validated('ids');
         $this->jobService->deleteMultiple($ids);
 
         return response()->json(['message' => 'تم حذف الوظائف المحددة بنجاح']);

@@ -7,11 +7,13 @@ namespace App\Repositories;
 use App\Models\Installment;
 use App\Models\ScheduledItem;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 
 class InstallmentRepository
 {
-    public function __construct(protected Installment $model) {}
+    public function __construct(
+        protected Installment $model,
+        protected ScheduledItem $scheduledItemModel
+    ) {}
 
     public function getDataTableQuery(?int $contractTrackerId = null): Builder
     {
@@ -27,10 +29,25 @@ class InstallmentRepository
     public function getOverdueQuery(): Builder
     {
         return $this->model->newQuery()
-            ->with('contractTracker')
+            ->with('contractTracker.jobApplication')
             ->where('status', '!=', 'paid')
             ->whereDate('due_date', '<', now()->toDateString())
             ->orderBy('due_date', 'asc');
+    }
+
+    /**
+     * @return array{count: int, sum_eur: float}
+     */
+    public function getOverdueStats(): array
+    {
+        $baseQuery = $this->model->newQuery()
+            ->where('status', '!=', 'paid')
+            ->whereDate('due_date', '<', now()->toDateString());
+
+        return [
+            'count' => (clone $baseQuery)->count(),
+            'sum_eur' => (float) (clone $baseQuery)->sum('amount_eur'),
+        ];
     }
 
     public function findById(int $id): ?Installment
@@ -67,22 +84,14 @@ class InstallmentRepository
         ]);
 
         if ($updated) {
-            ScheduledItem::where('installment_id', $installment->id)->update([
-                'is_active' => false,
-                'last_paid_at' => $today,
-            ]);
+            $this->scheduledItemModel->newQuery()
+                ->where('installment_id', $installment->id)
+                ->update([
+                    'is_active' => false,
+                    'last_paid_at' => $today,
+                ]);
         }
 
         return $updated;
-    }
-
-    /**
-     * @return Collection<int, Installment>
-     */
-    public function getByContractTrackerId(int $contractTrackerId): Collection
-    {
-        return $this->model->where('contract_tracker_id', $contractTrackerId)
-            ->orderBy('due_date', 'asc')
-            ->get();
     }
 }

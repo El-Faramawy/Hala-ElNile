@@ -27,8 +27,7 @@
         @endif
 
         @if(!empty($settings?->whatsapp))
-          @php $waNum = preg_replace('/[^0-9]/', '', $settings->whatsapp); @endphp
-          <a href="https://wa.me/{{ $waNum }}" target="_blank" rel="noopener noreferrer" class="d-flex align-items-center gap-1 text-success fw-bold">
+          <a href="https://wa.me/{{ whatsappNumber($settings->whatsapp) }}" target="_blank" rel="noopener noreferrer" class="d-flex align-items-center gap-1 text-success fw-bold">
             <i class="fa-brands fa-whatsapp"></i>
             <span>واتساب الاستقدام</span>
           </a>

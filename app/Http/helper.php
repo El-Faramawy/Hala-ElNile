@@ -230,3 +230,45 @@ if (! function_exists('tableIcon')) {
             '</a>';
     }
 }
+
+if (! function_exists('whatsappNumber')) {
+    /**
+     * Normalize Egyptian and Italian phone numbers for wa.me links.
+     */
+    function whatsappNumber(?string $phone): string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $phone) ?? '';
+
+        if ($digits === '') {
+            return '';
+        }
+
+        if (str_starts_with($digits, '00')) {
+            return substr($digits, 2);
+        }
+
+        if (str_starts_with($digits, '20') || str_starts_with($digits, '39')) {
+            return $digits;
+        }
+
+        if (str_starts_with($digits, '0')) {
+            return '20'.substr($digits, 1);
+        }
+
+        if (strlen($digits) === 10 && preg_match('/^(10|11|12|15)/', $digits) === 1) {
+            return '20'.$digits;
+        }
+
+        return $digits;
+    }
+}
+
+if (! function_exists('currencySymbol')) {
+    /**
+     * Resolve display symbol for supported accounting currencies.
+     */
+    function currencySymbol(?string $currency): string
+    {
+        return strtoupper((string) $currency) === 'EUR' ? '€' : 'ج.م';
+    }
+}

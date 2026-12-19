@@ -102,7 +102,7 @@
                   <button class="btn btn-outline-primary w-50 py-2 rounded-pill fw-bold" onclick="viewJobDetails('{{ $job->id }}')">
                     <i class="fa-solid fa-circle-info me-1"></i> التفاصيل
                   </button>
-                  <button class="btn btn-primary w-50 py-2 rounded-pill fw-bold btn-apply" onclick="prepareApplyModal('{{ $job->title }}', '{{ $job->id }}')" data-bs-toggle="modal" data-bs-target="#quickApplyModal">
+                  <button class="btn btn-primary w-50 py-2 rounded-pill fw-bold btn-apply" onclick="prepareApplyModal({{ Js::from($job->title) }}, {{ Js::from((string) $job->id) }})" data-bs-toggle="modal" data-bs-target="#quickApplyModal">
                     <i class="fa-solid fa-paper-plane me-1"></i> قدّم الآن
                   </button>
                 </div>
@@ -125,8 +125,7 @@
             <i class="fa-solid fa-user-plus me-1"></i> سجّل في قاعدة بيانات المستقدمين
           </button>
           @if(!empty($settings?->whatsapp))
-            @php $waNum = preg_replace('/[^0-9]/', '', $settings->whatsapp); @endphp
-            <a href="https://wa.me/{{ $waNum }}?text=استفسار%20عن%20مهنة%20جديدة%20في%20إيطاليا" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-lg px-4 py-2 rounded-pill">
+            <a href="https://wa.me/{{ whatsappNumber($settings->whatsapp) }}?text=استفسار%20عن%20مهنة%20جديدة%20في%20إيطاليا" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-lg px-4 py-2 rounded-pill">
               <i class="fa-brands fa-whatsapp me-1"></i> استفسر عبر واتساب
             </a>
           @endif

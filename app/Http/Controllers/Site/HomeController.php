@@ -12,7 +12,6 @@ use App\Services\JobCategory\JobCategoryService;
 use App\Services\Setting\SettingService;
 use App\Services\Traveler\TravelerService;
 use Illuminate\Contracts\View\View;
-use Illuminate\Http\Request;
 
 class HomeController extends Controller
 {
@@ -25,7 +24,7 @@ class HomeController extends Controller
         protected SettingService $settingService,
     ) {}
 
-    public function index(Request $request): View
+    public function index(): View
     {
         $settings = $this->settingService->getSettings();
         $categories = $this->jobCategoryService->getJobCategoriesForWebsite();

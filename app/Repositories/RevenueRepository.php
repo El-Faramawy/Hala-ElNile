@@ -85,6 +85,42 @@ class RevenueRepository
         ];
     }
 
+    /**
+     * @return array{revenues_egp: float, revenues_eur: float, revenues_eur_equivalent: float}
+     */
+    public function getSummaryByDateRange(?string $startDate = null, ?string $endDate = null): array
+    {
+        $baseQuery = $this->model->newQuery();
+        if ($startDate !== null) {
+            $baseQuery->whereDate('transaction_date', '>=', $startDate);
+        }
+        if ($endDate !== null) {
+            $baseQuery->whereDate('transaction_date', '<=', $endDate);
+        }
+
+        $revenuesEgp = (float) (clone $baseQuery)
+            ->where('received_currency', 'EGP')
+            ->whereNull('conversion_id')
+            ->sum('amount');
+
+        $directEurRevenues = (float) (clone $baseQuery)
+            ->where('received_currency', 'EUR')
+            ->sum('amount');
+
+        $convertedEurFromEgp = (float) (clone $baseQuery)
+            ->where('received_currency', 'EGP')
+            ->whereNotNull('conversion_id')
+            ->sum('eur_equivalent');
+
+        $revenuesEurEquivalent = (float) (clone $baseQuery)->sum('eur_equivalent');
+
+        return [
+            'revenues_egp' => $revenuesEgp,
+            'revenues_eur' => $directEurRevenues + $convertedEurFromEgp,
+            'revenues_eur_equivalent' => $revenuesEurEquivalent,
+        ];
+    }
+
     public function findById(int $id): ?Revenue
     {
         return $this->model->with(['treasury', 'contractTracker', 'supplier', 'conversion'])->find($id);

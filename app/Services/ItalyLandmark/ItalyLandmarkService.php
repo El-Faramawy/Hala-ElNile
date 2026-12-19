@@ -24,15 +24,12 @@ class ItalyLandmarkService
         return DataTables::of($query)
             ->addColumn('checkbox', fn (ItalyLandmark $landmark): string => tableCheckbox($landmark->id))
             ->addColumn('city_name', function (ItalyLandmark $landmark): string {
-                return '<span class="badge badge-light border text-dark px-2 py-1"><i class="fa fa-map-marker text-danger mr-1"></i>'.($landmark->city?->name ?? '-').'</span>';
+                return '<span class="badge badge-light border text-dark px-2 py-1"><i class="fa fa-map-marker text-danger mr-1"></i>'.e($landmark->city?->name ?? '-').'</span>';
             })
-            ->addColumn('image_view', function (ItalyLandmark $landmark): string {
-                $imageUrl = $landmark->image ? (file_exists(public_path($landmark->image)) ? asset($landmark->image) : asset('storage/'.$landmark->image)) : asset('Site/assets/images/hero/slide-travelers-italy.jpg');
-
-                return '<a href="'.$imageUrl.'" target="_blank" class="table-img-link">
-                            <img src="'.$imageUrl.'" class="rounded shadow-sm" style="width: 52px; height: 38px; object-fit: cover;" alt="'.$landmark->name.'">
-                        </a>';
-            })
+            ->addColumn('image_view', fn (ItalyLandmark $landmark): string => tableImage(
+                $landmark->image ?: 'Site/assets/images/hero/slide-travelers-italy.jpg',
+                $landmark->name
+            ))
             ->addColumn('status', fn (ItalyLandmark $landmark): string => tableStatus((bool) $landmark->is_active))
             ->addColumn('action', fn (ItalyLandmark $landmark): string => tableAction($landmark->id, true, true))
             ->escapeColumns([])

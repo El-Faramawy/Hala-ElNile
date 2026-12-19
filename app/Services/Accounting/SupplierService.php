@@ -25,7 +25,9 @@ class SupplierService
                     return '<span class="text-muted">—</span>';
                 }
 
-                return '<a href="tel:'.$supplier->phone.'" class="text-primary font-weight-bold" dir="ltr"><i class="fa fa-phone mr-1"></i>'.$supplier->phone.'</a>';
+                $escapedPhone = e($supplier->phone);
+
+                return '<a href="tel:'.$escapedPhone.'" class="text-primary font-weight-bold" dir="ltr"><i class="fa fa-phone mr-1"></i>'.$escapedPhone.'</a>';
             })
             ->addColumn('status', fn (Supplier $supplier): string => tableStatus((bool) $supplier->is_active))
             ->addColumn('action', fn (Supplier $supplier): string => tableAction($supplier->id, true, true))

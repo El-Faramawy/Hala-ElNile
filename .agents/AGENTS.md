@@ -192,3 +192,38 @@ deleteMultiple(array $ids): int
 
 The website contact form collects: `name`, `phone`, `message`, `city_id` (optional).
 No `email`, no `subject`, no `booking_number`, no `user_id`.
+
+---
+
+## Clean Code, Security & Blade Rules (Mandatory for All Future Edits)
+
+### Shared Helpers (DRY)
+- Always use `whatsappNumber(?string $phone): string` (in `app/Http/helper.php`) for all `wa.me` links (handles Egyptian `01...` → `201...` and Italian `0039...` → `39...`). Never inline `preg_replace` in Services or Blade.
+- Always use `currencySymbol(?string $currency): string` (`€` / `ج.م`). Never inline `$currency === 'EUR' ? '€' : 'ج.م'`.
+- Always use `get_file()` and `tableImage()` for resolving/rendering images. Never call `file_exists(public_path(...))` inside Blade views or Services.
+
+### Controllers, Middleware & Requests
+- Include `declare(strict_types=1);` and explicit parameter/return type hints on every method (including `Middleware::handle(): Response` and closures).
+- Never call `Model::query()` or `->fresh()` inside Controllers — move queries and multi-line/complex relation loading (like `ContractFinancialController::ledger()`) to Services. However, keep simple, readable one-line calls like `$model->load(['rel1', 'rel2'])` or `$model->update($request->validated())` directly in the Controller instead of creating unnecessary one-line pass-through wrapper methods in Services/Repositories.
+- Always use `$request->validated('ids')` with `MultiDeleteRequest` (never `$request->input('id')`).
+- Use `getFormDependencies()` in Services to keep `index()`, `create()`, and `edit()` Controllers DRY.
+
+### Services, Repositories & Models
+- Always inject Eloquent Models through Repository constructors — never use static `Model::query()` or `Model::create()` inside Repositories.
+- Never run direct Eloquent queries inside Services — move all queries to Repositories.
+- Always eager-load nested relations in Repositories to prevent `N+1` queries.
+- Use `DomainException` for business rule violations (not `InvalidArgumentException`).
+- Always escape database-sourced strings with `e(...)` inside DataTables HTML columns when `escapeColumns([])` is enabled.
+- Define `protected $table` and `protected function casts(): array` on every Model.
+- Filter public website queries with `where('is_active', true)` whenever the table has an `is_active` column.
+- Remove dead/unused methods, parameters, and imports promptly.
+
+### Blade Views & Security
+- Never interpolate dynamic strings directly inside JS string quotes in HTML attributes (e.g. `onclick="fn('{{ $job->title }}')"`) — always use `Js::from($value)` or `data-*` attributes.
+- Always use full descriptive variable names in loops (e.g. `$contactMessage`, not `$msg`; `$governorate`, not `$gov`; `$jobApplication`, not `$app`).
+- Do not put complex filtering/collection logic (e.g. `collect()->filter()`) inside Blade views — prepare data in Services.
+- Never commit IDE folders (e.g. `.idea/`) inside `resources/views/`.
+
+### Verification Gate
+- After PHP edits: run `php -l` on modified files and `vendor/bin/pint --test app`.
+- After Blade edits: run `php artisan view:clear`.

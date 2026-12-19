@@ -38,10 +38,7 @@
               <h6 class="fw-bold text-dark mb-1">واتساب خدمة العملاء والتقديم</h6>
               <p class="text-muted small mb-1">إرسال السير الذاتية والاستفسارات الفورية</p>
               @if(!empty($settings?->whatsapp))
-                @php
-                  $waNum = preg_replace('/[^0-9]/', '', $settings->whatsapp);
-                @endphp
-                <a href="https://wa.me/{{ $waNum }}?text=السلام%20عليكم،%20أود%20الاستفسار%20عن%20عقود%20عمل%20إيطاليا" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm rounded-pill mt-1">
+                <a href="https://wa.me/{{ whatsappNumber($settings->whatsapp) }}?text=السلام%20عليكم،%20أود%20الاستفسار%20عن%20عقود%20عمل%20إيطاليا" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm rounded-pill mt-1">
                   <i class="fa-brands fa-whatsapp me-1"></i> فتح محادثة واتساب فورية
                 </a>
               @endif
@@ -95,10 +92,7 @@
                   </div>
                 @endif
                 @if(!empty($settings?->italy_whatsapp))
-                  @php
-                    $italyWaNum = ltrim(preg_replace('/[^0-9]/', '', $settings->italy_whatsapp), '0');
-                  @endphp
-                  <a href="https://wa.me/{{ $italyWaNum }}?text=السلام%20عليكم،%20أود%20التواصل%20مع%20فرع%20إيطاليا%20بخصوص%20عقود%20العمل" target="_blank" rel="noopener noreferrer" class="btn btn-outline-success btn-sm rounded-pill">
+                  <a href="https://wa.me/{{ whatsappNumber($settings->italy_whatsapp) }}?text=السلام%20عليكم،%20أود%20التواصل%20مع%20فرع%20إيطاليا%20بخصوص%20عقود%20العمل" target="_blank" rel="noopener noreferrer" class="btn btn-outline-success btn-sm rounded-pill">
                     <i class="fa-brands fa-whatsapp me-1"></i> واتساب فرع إيطاليا
                   </a>
                 @endif

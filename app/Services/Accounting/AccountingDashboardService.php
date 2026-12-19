@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Accounting;
 
 use App\Models\ContractTracker;
-use App\Models\Expense;
-use App\Models\Installment;
-use App\Models\Revenue;
 use App\Repositories\ContractTrackerRepository;
+use App\Repositories\ExpenseRepository;
+use App\Repositories\InstallmentRepository;
+use App\Repositories\RevenueRepository;
 use App\Repositories\TreasuryRepository;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -18,7 +18,10 @@ class AccountingDashboardService
 {
     public function __construct(
         protected TreasuryRepository $treasuryRepository,
-        protected ContractTrackerRepository $contractTrackerRepository
+        protected ContractTrackerRepository $contractTrackerRepository,
+        protected InstallmentRepository $installmentRepository,
+        protected RevenueRepository $revenueRepository,
+        protected ExpenseRepository $expenseRepository
     ) {}
 
     /**
@@ -30,22 +33,14 @@ class AccountingDashboardService
 
         $egpTotal = (float) $treasuries->where('currency', 'EGP')->sum('balance');
         $eurTotal = (float) $treasuries->where('currency', 'EUR')->sum('balance');
-
-        $overdueQuery = Installment::query()
-            ->where('status', '!=', 'paid')
-            ->whereDate('due_date', '<', now()->toDateString());
-
-        $overdueCount = $overdueQuery->count();
-        $overdueSumEur = (float) $overdueQuery->sum('amount_eur');
-
-        $activeContractsCount = ContractTracker::query()->where('is_active', true)->count();
+        $overdueStats = $this->installmentRepository->getOverdueStats();
 
         return [
             'egp_total' => $egpTotal,
             'eur_total' => $eurTotal,
-            'overdue_count' => $overdueCount,
-            'overdue_sum_eur' => $overdueSumEur,
-            'active_contracts_count' => $activeContractsCount,
+            'overdue_count' => $overdueStats['count'],
+            'overdue_sum_eur' => $overdueStats['sum_eur'],
+            'active_contracts_count' => $this->contractTrackerRepository->countActive(),
             'treasuries' => $treasuries,
         ];
     }
@@ -56,86 +51,22 @@ class AccountingDashboardService
      */
     public function getFinancialSummary(array $filters = []): array
     {
-        $period = $filters['period'] ?? 'year';
-        $calculationMode = $filters['calculation_mode'] ?? 'collected_actual';
+        $period = (string) ($filters['period'] ?? 'year');
+        $calculationMode = (string) ($filters['calculation_mode'] ?? 'collected_actual');
+        [$startDate, $endDate] = $this->resolveDateRange($period, $filters);
 
-        $startDate = null;
-        $endDate = null;
+        $revenueSummary = $this->revenueRepository->getSummaryByDateRange($startDate, $endDate);
+        $expenseSummary = $this->expenseRepository->getSummaryByDateRange($startDate, $endDate);
 
-        if ($period === 'today') {
-            $startDate = now()->startOfDay()->toDateString();
-            $endDate = now()->endOfDay()->toDateString();
-        } elseif ($period === 'week') {
-            $startDate = now()->startOfWeek()->toDateString();
-            $endDate = now()->endOfWeek()->toDateString();
-        } elseif ($period === 'month') {
-            $startDate = now()->startOfMonth()->toDateString();
-            $endDate = now()->endOfMonth()->toDateString();
-        } elseif ($period === 'year') {
-            $startDate = now()->startOfYear()->toDateString();
-            $endDate = now()->endOfYear()->toDateString();
-        } elseif ($period === 'custom') {
-            $startDate = $filters['date_from'] ?? null;
-            $endDate = $filters['date_to'] ?? null;
-        }
+        $totalContractsEur = $calculationMode === 'total_contract_value'
+            ? $this->contractTrackerRepository->sumTotalPriceByDateRange($startDate, $endDate)
+            : 0.0;
 
-        // Revenues Query
-        $revenueQuery = Revenue::query();
-        if ($startDate) {
-            $revenueQuery->whereDate('transaction_date', '>=', $startDate);
-        }
-        if ($endDate) {
-            $revenueQuery->whereDate('transaction_date', '<=', $endDate);
-        }
-
-        // Unconverted EGP revenues (still remaining in EGP treasuries)
-        $revenuesEgp = (float) (clone $revenueQuery)
-            ->where('received_currency', 'EGP')
-            ->whereNull('conversion_id')
-            ->sum('amount');
-
-        // Direct EUR revenues (including any auto-gain revenues from conversions)
-        $directEurRevenues = (float) (clone $revenueQuery)
-            ->where('received_currency', 'EUR')
-            ->sum('amount');
-
-        // Converted EGP revenues (using expected EUR; any gain/loss difference is settled by auto revenue/expense)
-        $convertedEurFromEgp = (float) (clone $revenueQuery)
-            ->where('received_currency', 'EGP')
-            ->whereNotNull('conversion_id')
-            ->sum('eur_equivalent');
-
-        $revenuesEur = $directEurRevenues + $convertedEurFromEgp;
-        $revenuesEurEquivalent = (float) (clone $revenueQuery)->sum('eur_equivalent');
-
-        // Expenses Query
-        $expenseQuery = Expense::query();
-        if ($startDate) {
-            $expenseQuery->whereDate('transaction_date', '>=', $startDate);
-        }
-        if ($endDate) {
-            $expenseQuery->whereDate('transaction_date', '<=', $endDate);
-        }
-
-        $expensesEgp = (float) (clone $expenseQuery)->where('currency', 'EGP')->sum('amount');
-        $expensesEur = (float) (clone $expenseQuery)->where('currency', 'EUR')->sum('amount');
-
-        // Total Contract Values if calculation mode is total_contract_value
-        $totalContractsEur = 0.0;
-        if ($calculationMode === 'total_contract_value') {
-            $contractQuery = ContractTracker::query();
-            if ($startDate) {
-                $contractQuery->whereDate('created_at', '>=', $startDate);
-            }
-            if ($endDate) {
-                $contractQuery->whereDate('created_at', '<=', $endDate);
-            }
-            $totalContractsEur = (float) $contractQuery->sum('total_price_eur');
-        }
-
-        $netProfitEgp = $revenuesEgp - $expensesEgp;
-        $netProfitEur = ($calculationMode === 'total_contract_value' ? $totalContractsEur : $revenuesEur) - $expensesEur;
-        $netProfitEurEquivalent = ($calculationMode === 'total_contract_value' ? $totalContractsEur : $revenuesEurEquivalent) - $expensesEur;
+        $revenuesEgp = $revenueSummary['revenues_egp'];
+        $revenuesEur = $revenueSummary['revenues_eur'];
+        $revenuesEurEquivalent = $revenueSummary['revenues_eur_equivalent'];
+        $expensesEgp = $expenseSummary['expenses_egp'];
+        $expensesEur = $expenseSummary['expenses_eur'];
 
         return [
             'period' => $period,
@@ -148,10 +79,26 @@ class AccountingDashboardService
             'expenses_egp' => $expensesEgp,
             'expenses_eur' => $expensesEur,
             'total_contracts_eur' => $totalContractsEur,
-            'net_profit_egp' => $netProfitEgp,
-            'net_profit_eur' => $netProfitEur,
-            'net_profit_eur_equivalent' => $netProfitEurEquivalent,
+            'net_profit_egp' => $revenuesEgp - $expensesEgp,
+            'net_profit_eur' => ($calculationMode === 'total_contract_value' ? $totalContractsEur : $revenuesEur) - $expensesEur,
+            'net_profit_eur_equivalent' => ($calculationMode === 'total_contract_value' ? $totalContractsEur : $revenuesEurEquivalent) - $expensesEur,
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function resolveDateRange(string $period, array $filters): array
+    {
+        return match ($period) {
+            'today' => [now()->startOfDay()->toDateString(), now()->endOfDay()->toDateString()],
+            'week' => [now()->startOfWeek()->toDateString(), now()->endOfWeek()->toDateString()],
+            'month' => [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()],
+            'year' => [now()->startOfYear()->toDateString(), now()->endOfYear()->toDateString()],
+            'custom' => [$filters['date_from'] ?? null, $filters['date_to'] ?? null],
+            default => [null, null],
+        };
     }
 
     public function getContractsFinancialDataTable(): JsonResponse
@@ -259,15 +206,20 @@ class AccountingDashboardService
         ];
     }
 
+    public function getContractLedger(ContractTracker $contractTracker): ContractTracker
+    {
+        return $this->contractTrackerRepository->loadLedgerRelations($contractTracker);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
     /**
      * @return Collection<int, ContractTracker>
      */
     public function getActiveContractsWithFinancials(): Collection
     {
-        return ContractTracker::query()
-            ->with(['revenues', 'expenses'])
-            ->where('is_active', true)
-            ->get()
+        return $this->contractTrackerRepository->getActiveWithFinancials()
             ->each(function (ContractTracker $contract): void {
                 $totalEur = (float) $contract->total_price_eur;
                 $collectedEur = (float) $contract->revenues->sum('eur_equivalent');

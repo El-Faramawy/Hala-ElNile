@@ -65,8 +65,7 @@
             <i class="fa-solid fa-circle-check me-1"></i> استكشف مميزاتنا وضماناتك
           </a>
           @if(!empty($settings?->whatsapp))
-            @php $waNum = preg_replace('/[^0-9]/', '', $settings->whatsapp); @endphp
-            <a href="https://wa.me/{{ $waNum }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary px-4 py-3 rounded-pill">
+            <a href="https://wa.me/{{ whatsappNumber($settings->whatsapp) }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary px-4 py-3 rounded-pill">
               <i class="fa-brands fa-whatsapp text-success fs-5 me-1"></i> تواصل مع المدير التنفيذي
             </a>
           @endif

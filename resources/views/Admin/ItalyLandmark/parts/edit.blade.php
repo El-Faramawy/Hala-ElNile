@@ -22,11 +22,8 @@
         <x-form.input class="col-md-6 col-sm-12" title="صورة المعلم" :required="false">
             <input type="file" class="form-control form-control-solid" name="image" accept="image/*"/>
             @if($italyLandmark->image)
-                @php
-                    $landmarkImgUrl = file_exists(public_path($italyLandmark->image)) ? asset($italyLandmark->image) : asset('storage/'.$italyLandmark->image);
-                @endphp
                 <div class="mt-2">
-                    <img src="{{ $landmarkImgUrl }}" class="rounded border shadow-sm" style="max-height: 60px;" alt="{{ $italyLandmark->name }}">
+                    <img src="{{ get_file($italyLandmark->image) }}" class="rounded border shadow-sm" style="max-height: 60px;" alt="{{ $italyLandmark->name }}">
                 </div>
             @endif
         </x-form.input>

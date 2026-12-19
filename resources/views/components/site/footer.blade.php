@@ -12,8 +12,7 @@
         </p>
         <div class="d-flex align-items-center gap-2">
           @if(!empty($settings?->whatsapp))
-            @php $waNum = preg_replace('/[^0-9]/', '', $settings->whatsapp); @endphp
-            <x-site.footer-social-link href="https://wa.me/{{ $waNum }}" icon="fa-brands fa-whatsapp" label="واتساب" />
+            <x-site.footer-social-link href="https://wa.me/{{ whatsappNumber($settings->whatsapp) }}" icon="fa-brands fa-whatsapp" label="واتساب" />
           @endif
           @if(!empty($settings?->facebook))
             <x-site.footer-social-link :href="$settings->facebook" icon="fa-brands fa-facebook-f" label="فيسبوك" />

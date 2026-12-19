@@ -300,19 +300,19 @@
                     </a>
                 </div>
                 <div class="card-body p-3">
-                    @forelse($stats['recent_messages'] as $msg)
+                    @forelse($stats['recent_messages'] as $contactMessage)
                         <div class="p-3 mb-2 rounded bg-light border">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="fw-bold text-dark">{{ $msg->name }}</span>
-                                <small class="text-muted">{{ $msg->created_at?->diffForHumans() }}</small>
+                                <span class="fw-bold text-dark">{{ $contactMessage->name }}</span>
+                                <small class="text-muted">{{ $contactMessage->created_at?->diffForHumans() }}</small>
                             </div>
                             <div class="small text-muted mb-1">
-                                <i class="fe fe-phone me-1"></i> {{ $msg->phone }}
-                                @if($msg->city)
-                                    <span class="ms-2">({{ $msg->city->name }})</span>
+                                <i class="fe fe-phone me-1"></i> {{ $contactMessage->phone }}
+                                @if($contactMessage->city)
+                                    <span class="ms-2">({{ $contactMessage->city->name }})</span>
                                 @endif
                             </div>
-                            <div class="small text-secondary">{{ Str::limit($msg->message, 90) }}</div>
+                            <div class="small text-secondary">{{ Str::limit($contactMessage->message, 90) }}</div>
                         </div>
                     @empty
                         <div class="text-center text-muted py-4">لا توجد رسائل غير مقروءة حالياً.</div>

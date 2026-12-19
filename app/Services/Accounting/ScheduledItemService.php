@@ -65,7 +65,7 @@ class ScheduledItemService
             })
             ->addColumn('amount_formatted', function (ScheduledItem $item): string {
                 $amount = number_format((float) $item->amount, 2);
-                $symbol = $item->currency === 'EUR' ? '€' : 'ج.م';
+                $symbol = currencySymbol($item->currency);
                 $colorClass = $item->type === 'revenue' ? 'text-success' : 'text-danger';
 
                 return '<span class="font-weight-bold '.$colorClass.' fs-14">'.$amount.' '.$symbol.'</span>';
@@ -74,8 +74,8 @@ class ScheduledItemService
             ->addColumn('party_details', function (ScheduledItem $item): string {
                 $details = [];
                 if ($item->expenseType) {
-                    $cat = $item->expenseType->expenseCategory?->name;
-                    $details[] = '<span class="badge badge-light border text-dark">'.e($cat ? $cat.' — '.$item->expenseType->name : $item->expenseType->name).'</span>';
+                    $categoryName = $item->expenseType->expenseCategory?->name;
+                    $details[] = '<span class="badge badge-light border text-dark">'.e($categoryName ? $categoryName.' — '.$item->expenseType->name : $item->expenseType->name).'</span>';
                 }
                 if ($item->supplier) {
                     $details[] = '<span class="badge badge-secondary">مورد: '.e($item->supplier->name).'</span>';
@@ -165,7 +165,6 @@ class ScheduledItemService
                 $this->revenueService->store([
                     'treasury_id' => (int) $data['treasury_id'],
                     'contract_tracker_id' => $scheduledItem->contract_tracker_id,
-                    'installment_id' => $scheduledItem->installment_id,
                     'supplier_id' => $scheduledItem->supplier_id,
                     'received_currency' => $scheduledItem->currency,
                     'amount' => $data['amount'],

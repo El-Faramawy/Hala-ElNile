@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use Closure;
@@ -14,30 +16,30 @@ class Admin
      *
      * @param  Closure(Request): (Response)  $next
      */
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next): Response
     {
-        if (Auth::guard('admin')->check()) {
-            $currentAdmin = Auth::guard('admin')->user();
-
-            if ($currentAdmin && ! $currentAdmin->is_active) {
-                Auth::guard('admin')->logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-
-                if ($request->expectsJson() || $request->ajax()) {
-                    return response()->json(['message' => 'تم إيقاف هذا الحساب.'], 403);
-                }
-
-                return redirect()->route('login');
-            }
-
-            if ($request->is('admin/login') || $request->routeIs('login')) {
-                return redirect()->route('admin.home');
-            }
-
-            return $next($request);
+        if (! Auth::guard('admin')->check()) {
+            return redirect()->route('login');
         }
 
-        return redirect()->route('login');
+        $currentAdmin = Auth::guard('admin')->user();
+
+        if ($currentAdmin && ! $currentAdmin->is_active) {
+            Auth::guard('admin')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['message' => 'تم إيقاف هذا الحساب.'], 403);
+            }
+
+            return redirect()->route('login');
+        }
+
+        if ($request->is('admin/login') || $request->routeIs('login')) {
+            return redirect()->route('admin.home');
+        }
+
+        return $next($request);
     }
 }

@@ -28,7 +28,7 @@ class TreasuryService
                 return '<span class="badge badge-info px-3 py-1 font-weight-bold" style="font-size: 12px;">ج.م جنيه</span>';
             })
             ->addColumn('formatted_balance', function (Treasury $treasury): string {
-                $currencySymbol = $treasury->currency === 'EUR' ? '€' : 'ج.م';
+                $currencySymbol = currencySymbol($treasury->currency);
                 $balance = number_format((float) $treasury->balance, 2);
 
                 return '<span class="font-weight-bold text-dark fs-14">'.$balance.' '.$currencySymbol.'</span>';

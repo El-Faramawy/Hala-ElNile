@@ -50,7 +50,7 @@ class ProfitDistributionRepository
             ->select('year')
             ->distinct()
             ->pluck('year')
-            ->map(fn ($yearValue): int => (int) $yearValue)
+            ->map(fn (mixed $yearValue): int => (int) $yearValue)
             ->all();
 
         $currentYear = (int) now()->format('Y');
@@ -168,6 +168,11 @@ class ProfitDistributionRepository
     public function createItem(array $data): ProfitDistributionItem
     {
         return $this->itemModel->create($data);
+    }
+
+    public function loadDeletionRelations(ProfitDistribution $distribution): ProfitDistribution
+    {
+        return $distribution->loadMissing(['items.expense', 'treasury']);
     }
 
     public function deleteDistribution(ProfitDistribution $distribution): bool

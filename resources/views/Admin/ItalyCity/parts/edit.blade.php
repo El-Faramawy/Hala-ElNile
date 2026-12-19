@@ -13,11 +13,8 @@
         <x-form.input class="col-md-6 col-sm-12" title="صورة معبرة للمدينة" :required="false">
             <input type="file" class="form-control form-control-solid" name="image" accept="image/*"/>
             @if($italyCity->image)
-                @php
-                    $cityImgUrl = file_exists(public_path($italyCity->image)) ? asset($italyCity->image) : asset('storage/'.$italyCity->image);
-                @endphp
                 <div class="mt-2">
-                    <img src="{{ $cityImgUrl }}" class="rounded border shadow-sm" style="max-height: 60px;" alt="{{ $italyCity->name }}">
+                    <img src="{{ get_file($italyCity->image) }}" class="rounded border shadow-sm" style="max-height: 60px;" alt="{{ $italyCity->name }}">
                 </div>
             @endif
         </x-form.input>

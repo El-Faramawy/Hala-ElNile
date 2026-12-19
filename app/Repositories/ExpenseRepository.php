@@ -6,6 +6,7 @@ namespace App\Repositories;
 
 use App\Models\Expense;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class ExpenseRepository
 {
@@ -90,9 +91,42 @@ class ExpenseRepository
         ];
     }
 
+    /**
+     * @return array{expenses_egp: float, expenses_eur: float}
+     */
+    public function getSummaryByDateRange(?string $startDate = null, ?string $endDate = null): array
+    {
+        $baseQuery = $this->model->newQuery();
+        if ($startDate !== null) {
+            $baseQuery->whereDate('transaction_date', '>=', $startDate);
+        }
+        if ($endDate !== null) {
+            $baseQuery->whereDate('transaction_date', '<=', $endDate);
+        }
+
+        return [
+            'expenses_egp' => (float) (clone $baseQuery)->where('currency', 'EGP')->sum('amount'),
+            'expenses_eur' => (float) (clone $baseQuery)->where('currency', 'EUR')->sum('amount'),
+        ];
+    }
+
     public function findById(int $id): ?Expense
     {
         return $this->model->with(['expenseType', 'treasury', 'contractTracker', 'supplier', 'admin', 'conversion'])->find($id);
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return Collection<int, Expense>
+     */
+    public function findManyByIds(array $ids): Collection
+    {
+        return $this->model->newQuery()->whereIn('id', $ids)->get();
+    }
+
+    public function loadWithType(Expense $expense): Expense
+    {
+        return $expense->loadMissing('expenseType');
     }
 
     public function create(array $data): Expense

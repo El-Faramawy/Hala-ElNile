@@ -13,6 +13,53 @@ class ContractTrackerRepository
 {
     public function __construct(protected ContractTracker $model) {}
 
+    public function countAll(): int
+    {
+        return $this->model->newQuery()->count();
+    }
+
+    public function countActive(): int
+    {
+        return $this->model->newQuery()->where('is_active', true)->count();
+    }
+
+    public function sumTotalPriceByDateRange(?string $startDate = null, ?string $endDate = null): float
+    {
+        $query = $this->model->newQuery();
+        if ($startDate !== null) {
+            $query->whereDate('created_at', '>=', $startDate);
+        }
+        if ($endDate !== null) {
+            $query->whereDate('created_at', '<=', $endDate);
+        }
+
+        return (float) $query->sum('total_price_eur');
+    }
+
+    /**
+     * @return Collection<int, ContractTracker>
+     */
+    public function getActiveWithFinancials(): Collection
+    {
+        return $this->model->newQuery()
+            ->with(['revenues', 'expenses'])
+            ->where('is_active', true)
+            ->get();
+    }
+
+    public function loadLedgerRelations(ContractTracker $tracker): ContractTracker
+    {
+        return $tracker->load([
+            'supplier',
+            'revenues.treasury',
+            'expenses.treasury',
+            'expenses.supplier',
+            'expenses.admin',
+            'expenses.expenseType.expenseCategory',
+            'installments',
+        ]);
+    }
+
     /**
      * @return Collection<int, ContractTracker>
      */

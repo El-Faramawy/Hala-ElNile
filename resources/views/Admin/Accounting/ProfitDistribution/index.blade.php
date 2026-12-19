@@ -208,7 +208,7 @@
                     <tbody>
                         @forelse($distributions as $distribution)
                             @php
-                                $symbol = $distribution->currency === 'EUR' ? '€' : 'ج.م';
+                                $symbol = currencySymbol($distribution->currency);
                             @endphp
                             <tr>
                                 <td><span class="badge badge-default">#{{ $distribution->id }}</span></td>

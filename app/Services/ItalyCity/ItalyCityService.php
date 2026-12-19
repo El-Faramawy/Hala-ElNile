@@ -23,13 +23,10 @@ class ItalyCityService
 
         return DataTables::of($query)
             ->addColumn('checkbox', fn (ItalyCity $city): string => tableCheckbox($city->id))
-            ->addColumn('image_view', function (ItalyCity $city): string {
-                $imageUrl = $city->image ? (file_exists(public_path($city->image)) ? asset($city->image) : asset('storage/'.$city->image)) : asset('Site/assets/images/hero/slide-travelers-italy.jpg');
-
-                return '<a href="'.$imageUrl.'" target="_blank" class="table-img-link">
-                            <img src="'.$imageUrl.'" class="rounded shadow-sm" style="width: 48px; height: 38px; object-fit: cover;" alt="'.$city->name.'">
-                        </a>';
-            })
+            ->addColumn('image_view', fn (ItalyCity $city): string => tableImage(
+                $city->image ?: 'Site/assets/images/hero/slide-travelers-italy.jpg',
+                $city->name
+            ))
             ->addColumn('landmarks_count_badge', function (ItalyCity $city): string {
                 return '<span class="badge badge-light border text-primary font-weight-bold px-2 py-1">'.($city->landmarks_count ?? 0).' معلم/منطقة</span>';
             })

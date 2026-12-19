@@ -6,6 +6,7 @@ namespace App\Services\ContractTracker;
 
 use App\Models\ContractTracker;
 use App\Repositories\ContractTrackerRepository;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Yajra\DataTables\DataTables;
 
@@ -27,7 +28,7 @@ class ContractTrackerService
         return $this->buildDataTable($query);
     }
 
-    protected function buildDataTable($query): JsonResponse
+    protected function buildDataTable(Builder $query): JsonResponse
     {
         return DataTables::of($query)
             ->addColumn('checkbox', fn (ContractTracker $contractTracker): string => tableCheckbox($contractTracker->id))

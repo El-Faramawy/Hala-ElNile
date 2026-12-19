@@ -58,14 +58,6 @@ class ExpenseTypeRepository
     /**
      * @return Collection<int, ExpenseType>
      */
-    public function getAllOrdered(): Collection
-    {
-        return $this->model->newQuery()->with('expenseCategory')->orderBy('id', 'asc')->get();
-    }
-
-    /**
-     * @return Collection<int, ExpenseType>
-     */
     public function getAllActive(): Collection
     {
         return $this->model->with('expenseCategory')->where('is_active', true)->orderBy('id', 'asc')->get();

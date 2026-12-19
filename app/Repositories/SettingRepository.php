@@ -10,11 +10,6 @@ class SettingRepository
 {
     public function __construct(protected Setting $model) {}
 
-    public function getSettings(): ?Setting
-    {
-        return $this->model->first();
-    }
-
     public function getOrCreate(): Setting
     {
         return $this->model->firstOrCreate(['id' => 1]);

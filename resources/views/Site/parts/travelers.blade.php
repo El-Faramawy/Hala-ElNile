@@ -18,9 +18,8 @@
           @if(isset($travelers) && $travelers->isNotEmpty())
             @foreach($travelers as $traveler)
               @php
-                $landmarkImg = $traveler->effective_landmark_image;
-                $landmarkUrl = (file_exists(public_path($landmarkImg)) || str_starts_with($landmarkImg, 'Site/')) ? asset($landmarkImg) : asset('storage/'.$landmarkImg);
-                $avatarImg = $traveler->avatar ? (file_exists(public_path($traveler->avatar)) ? asset($traveler->avatar) : asset('storage/'.$traveler->avatar)) : asset('Site/assets/images/travelers/person1.jpg');
+                $landmarkUrl = get_file($traveler->effective_landmark_image);
+                $avatarImg = $traveler->avatar ? get_file($traveler->avatar) : asset('Site/assets/images/travelers/person1.jpg');
                 $locationText = $traveler->effective_location;
               @endphp
               <x-site.traveler-card

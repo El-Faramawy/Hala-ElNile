@@ -12,6 +12,11 @@ class CityRepository
 {
     public function __construct(protected City $model) {}
 
+    public function countAll(): int
+    {
+        return $this->model->newQuery()->count();
+    }
+
     public function getDataTableQuery(): Builder
     {
         return $this->model->newQuery()->latest('id');

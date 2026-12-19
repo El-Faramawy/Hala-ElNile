@@ -10,19 +10,13 @@ use App\Http\Requests\Admin\Accounting\UpdateRevenueRequest;
 use App\Http\Requests\Admin\Common\MultiDeleteRequest;
 use App\Models\Revenue;
 use App\Services\Accounting\RevenueService;
-use App\Services\Accounting\SupplierService;
-use App\Services\Accounting\TreasuryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class RevenueController extends Controller
 {
-    public function __construct(
-        protected RevenueService $revenueService,
-        protected TreasuryService $treasuryService,
-        protected SupplierService $supplierService
-    ) {}
+    public function __construct(protected RevenueService $revenueService) {}
 
     public function index(Request $request): View|JsonResponse
     {
@@ -30,25 +24,14 @@ class RevenueController extends Controller
             return $this->revenueService->getDataTable($request->all());
         }
 
-        $treasuries = $this->treasuryService->getActiveTreasuries();
-        $suppliers = $this->supplierService->getActiveSuppliers();
-        $contracts = $this->revenueService->getActiveContracts();
-
-        return view('Admin.Accounting.Revenue.index', compact('treasuries', 'suppliers', 'contracts'));
+        return view('Admin.Accounting.Revenue.index', $this->revenueService->getFormDependencies());
     }
 
     public function create(Request $request): View
     {
-        $treasuries = $this->treasuryService->getActiveTreasuries();
-        $suppliers = $this->supplierService->getActiveSuppliers();
-        $contracts = $this->revenueService->getActiveContracts();
         $scheduledItemId = $request->filled('scheduled_item_id') ? (int) $request->query('scheduled_item_id') : null;
-        $prefill = $this->revenueService->getPrefillData($scheduledItemId);
 
-        return view('Admin.Accounting.Revenue.parts.create', array_merge(
-            compact('treasuries', 'suppliers', 'contracts'),
-            $prefill
-        ));
+        return view('Admin.Accounting.Revenue.parts.create', $this->revenueService->getFormDependencies($scheduledItemId));
     }
 
     public function store(StoreRevenueRequest $request): JsonResponse
@@ -64,11 +47,10 @@ class RevenueController extends Controller
 
     public function edit(Revenue $revenue): View
     {
-        $treasuries = $this->treasuryService->getActiveTreasuries();
-        $suppliers = $this->supplierService->getActiveSuppliers();
-        $contracts = ContractTracker::query()->where('is_active', true)->orderBy('applicant_name', 'asc')->get();
-
-        return view('Admin.Accounting.Revenue.parts.edit', compact('revenue', 'treasuries', 'suppliers', 'contracts'));
+        return view('Admin.Accounting.Revenue.parts.edit', array_merge(
+            ['revenue' => $revenue],
+            $this->revenueService->getFormDependencies()
+        ));
     }
 
     public function update(UpdateRevenueRequest $request, Revenue $revenue): JsonResponse

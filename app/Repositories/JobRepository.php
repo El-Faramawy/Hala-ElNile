@@ -12,6 +12,11 @@ class JobRepository
 {
     public function __construct(protected Job $model) {}
 
+    public function countAll(): int
+    {
+        return $this->model->newQuery()->count();
+    }
+
     public function getDataTableQuery(): Builder
     {
         return $this->model->newQuery()->with('category')->latest('id');

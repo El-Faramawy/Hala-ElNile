@@ -79,7 +79,7 @@
   <script>
     window.SiteConfig = {
       csrfToken: '{{ csrf_token() }}',
-      whatsapp: '{{ !empty($settings?->whatsapp) ? preg_replace('/[^0-9]/', '', $settings->whatsapp) : '' }}',
+      whatsapp: '{{ whatsappNumber($settings?->whatsapp) }}',
       routes: {
         jobsFilter: '{{ route('site.jobs.filter') }}',
         apply: '{{ route('site.apply.store') }}',

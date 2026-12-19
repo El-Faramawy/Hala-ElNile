@@ -8,7 +8,6 @@ use App\Models\Installment;
 use App\Repositories\InstallmentRepository;
 use App\Repositories\ScheduledItemRepository;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\DataTables;
@@ -28,7 +27,7 @@ class InstallmentService
             ->addColumn('checkbox', fn (Installment $installment): string => tableCheckbox($installment->id))
             ->addColumn('applicant_name', fn (Installment $installment): string => $installment->contractTracker?->applicant_name ?? '—')
             ->addColumn('contract_code', function (Installment $installment): string {
-                $code = $installment->contractTracker?->contract_code ?? '—';
+                $code = e($installment->contractTracker?->contract_code ?? '—');
 
                 return '<span class="badge badge-primary px-2 py-1 font-weight-bold">'.$code.'</span>';
             })
@@ -59,7 +58,7 @@ class InstallmentService
 
         return DataTables::of($query)
             ->addColumn('contract_code', function (Installment $installment): string {
-                $code = $installment->contractTracker?->contract_code ?? '—';
+                $code = e($installment->contractTracker?->contract_code ?? '—');
 
                 return '<span class="badge badge-primary px-2 py-1 font-weight-bold">'.$code.'</span>';
             })
@@ -73,16 +72,14 @@ class InstallmentService
                 $applicantName = $installment->contractTracker?->applicant_name ?? 'العميل';
                 $code = $installment->contractTracker?->contract_code ?? '';
                 $amount = number_format((float) $installment->amount_eur, 2);
-                $cleanPhone = preg_replace('/[^0-9]/', '', $phone);
-                if (! str_starts_with($cleanPhone, '20') && str_starts_with($cleanPhone, '01')) {
-                    $cleanPhone = '2'.$cleanPhone;
-                }
+                $cleanPhone = whatsappNumber($phone);
 
                 $message = urlencode("السلام عليكم أستاذ {$applicantName}، نود تذكيركم بموعد سداد الدفعة المستحقة ({$installment->title}) على عقدكم رقم ({$code}) بقيمة ({$amount} يورو)، برجاء التكرم بالتواصل معنا لترتيب السداد.");
                 $whatsappUrl = "https://wa.me/{$cleanPhone}?text={$message}";
+                $escapedPhone = e($phone);
 
                 return '<div class="d-flex align-items-center gap-1">
-                    <a href="tel:'.$phone.'" class="btn btn-sm btn-outline-info" title="اتصال"><i class="fa fa-phone"></i></a>
+                    <a href="tel:'.$escapedPhone.'" class="btn btn-sm btn-outline-info" title="اتصال"><i class="fa fa-phone"></i></a>
                     <a href="'.$whatsappUrl.'" target="_blank" class="btn btn-sm btn-success" title="مراسلة واتساب"><i class="fa fa-whatsapp"></i> واتساب</a>
                 </div>';
             })
@@ -143,13 +140,5 @@ class InstallmentService
     public function markAsPaid(Installment $installment): bool
     {
         return $this->installmentRepository->markAsPaid($installment);
-    }
-
-    /**
-     * @return Collection<int, Installment>
-     */
-    public function getByContractTrackerId(int $contractTrackerId): Collection
-    {
-        return $this->installmentRepository->getByContractTrackerId($contractTrackerId);
     }
 }

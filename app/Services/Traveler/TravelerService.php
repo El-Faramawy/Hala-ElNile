@@ -26,12 +26,9 @@ class TravelerService
             ->addColumn('checkbox', fn (Traveler $traveler): string => tableCheckbox($traveler->id))
             ->addColumn('avatar_preview', fn (Traveler $traveler): string => tableImage($traveler->avatar, $traveler->name))
             ->addColumn('landmark_preview', function (Traveler $traveler): string {
-                $img = $traveler->effective_landmark_image;
-                $url = (file_exists(public_path($img)) || str_starts_with($img, 'Site/')) ? asset($img) : asset('storage/'.$img);
+                $landmarkImage = $traveler->effective_landmark_image;
 
-                return '<a href="'.$url.'" target="_blank" class="table-img-link">
-                            <img src="'.$url.'" class="rounded shadow-sm" style="width: 48px; height: 38px; object-fit: cover;" alt="معلم إيطالي">
-                        </a>';
+                return tableImage($landmarkImage, 'معلم إيطالي');
             })
             ->addColumn('location_formatted', function (Traveler $traveler): string {
                 return '<span class="badge badge-light border text-dark px-2 py-1"><i class="fa fa-map-marker text-danger mr-1"></i>'.htmlspecialchars($traveler->effective_location).'</span>';

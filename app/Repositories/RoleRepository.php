@@ -10,14 +10,16 @@ use Illuminate\Database\Eloquent\Collection;
 
 class RoleRepository
 {
+    public function __construct(protected Role $model) {}
+
     public function getDataTableQuery(): Builder
     {
-        return Role::query()->withCount('admins')->latest('id');
+        return $this->model->newQuery()->withCount('admins')->latest('id');
     }
 
     public function getActiveRoles(): Collection
     {
-        return Role::query()
+        return $this->model->newQuery()
             ->where('is_active', true)
             ->orderBy('name')
             ->get(['id', 'name', 'is_super_admin']);
@@ -25,7 +27,7 @@ class RoleRepository
 
     public function create(array $data): Role
     {
-        return Role::create($data);
+        return $this->model->create($data);
     }
 
     public function update(Role $role, array $data): bool
@@ -40,6 +42,6 @@ class RoleRepository
 
     public function deleteMultiple(array $ids): int
     {
-        return Role::whereIn('id', $ids)->delete();
+        return $this->model->whereIn('id', $ids)->delete();
     }
 }

@@ -125,7 +125,7 @@ class ProfitDistributionService
     public function delete(ProfitDistribution $profitDistribution): bool
     {
         return DB::transaction(function () use ($profitDistribution): bool {
-            $profitDistribution->loadMissing(['items.expense', 'treasury']);
+            $this->distributionRepository->loadDeletionRelations($profitDistribution);
             $treasury = $profitDistribution->treasury;
 
             foreach ($profitDistribution->items as $item) {

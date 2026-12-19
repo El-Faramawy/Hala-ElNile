@@ -69,7 +69,7 @@ class ContractTrackerController extends Controller
 
     public function multiDelete(MultiDeleteRequest $request): JsonResponse
     {
-        $ids = (array) $request->input('id');
+        $ids = (array) $request->validated('ids');
         $this->service->deleteMultiple($ids);
 
         return response()->json(['message' => 'تم حذف المعاملات المحددة بنجاح']);

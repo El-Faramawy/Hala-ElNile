@@ -42,13 +42,13 @@ class ContactMessageController extends Controller
 
     public function toggleRead(ContactMessage $contactMessage): JsonResponse
     {
-        $this->service->toggleRead($contactMessage);
+        $isRead = $this->service->toggleRead($contactMessage);
 
-        $statusText = $contactMessage->fresh()->is_read ? 'مقروءة' : 'جديدة';
+        $statusText = $isRead ? 'مقروءة' : 'جديدة';
 
         return response()->json([
             'message' => "تم تحديث حالة الرسالة بنجاح إلى: {$statusText}",
-            'is_read' => $contactMessage->fresh()->is_read,
+            'is_read' => $isRead,
         ]);
     }
 
@@ -61,7 +61,7 @@ class ContactMessageController extends Controller
 
     public function multiDelete(MultiDeleteRequest $request): JsonResponse
     {
-        $ids = (array) $request->input('id');
+        $ids = (array) $request->validated('ids');
         $this->service->deleteMultiple($ids);
 
         return response()->json(['message' => 'تم حذف الرسائل المحددة بنجاح']);

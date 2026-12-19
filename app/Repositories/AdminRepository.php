@@ -12,6 +12,11 @@ class AdminRepository
 {
     public function __construct(protected Admin $model) {}
 
+    public function countAll(): int
+    {
+        return $this->model->newQuery()->count();
+    }
+
     /**
      * @return Collection<int, Admin>
      */

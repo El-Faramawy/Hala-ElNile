@@ -259,7 +259,7 @@
                                         @endphp
                                         @if($visiblePayments->isNotEmpty())
                                             @foreach($visiblePayments as $payment)
-                                                @php $paySymbol = $payment['currency'] === 'EUR' ? '€' : 'ج.م'; @endphp
+                                                @php $paySymbol = currencySymbol($payment['currency']); @endphp
                                                 <div class="payment-item-row d-flex flex-wrap justify-content-between align-items-center" style="gap: 6px;">
                                                     <div>
                                                         <span class="font-weight-bold text-primary">{{ number_format($payment['amount'], 2) }} {{ $paySymbol }}</span>

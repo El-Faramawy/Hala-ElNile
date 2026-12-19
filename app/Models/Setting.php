@@ -11,6 +11,8 @@ class Setting extends Model
 {
     use HasFactory;
 
+    protected $table = 'settings';
+
     /**
      * @var list<string>
      */
@@ -41,6 +43,14 @@ class Setting extends Model
         'stats_companies',
         'stats_experience',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [];
+    }
 
     public function getLogoAttribute(?string $value): ?string
     {

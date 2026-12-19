@@ -26,17 +26,9 @@ class ContactService
                     return '-';
                 }
 
-                $digitsOnly = preg_replace('/[^0-9]/', '', $rawPhone);
-                if (str_starts_with($digitsOnly, '0')) {
-                    $digitsOnly = substr($digitsOnly, 1);
-                }
-                if (! str_starts_with($digitsOnly, '20')) {
-                    $digitsOnly = '20'.$digitsOnly;
-                }
-
-                $waUrl = 'https://wa.me/'.$digitsOnly;
+                $waUrl = 'https://wa.me/'.whatsappNumber($rawPhone);
                 $contractUrl = route('contract-trackers.index').'?search='.urlencode($rawPhone);
-                $escapedPhone = htmlspecialchars($rawPhone, ENT_QUOTES, 'UTF-8');
+                $escapedPhone = e($rawPhone);
 
                 return '<div class="d-flex flex-column align-items-start gap-1">
                             <span class="font-monospace font-weight-bold dir-ltr">'.$escapedPhone.'</span>
@@ -68,9 +60,9 @@ class ContactService
             ->make(true);
     }
 
-    public function sendMessage(ContactMessageDTO $dto): ContactMessage
+    public function sendMessage(ContactMessageDTO $contactMessageDto): ContactMessage
     {
-        return $this->contactMessageRepository->create($dto->toArray());
+        return $this->contactMessageRepository->create($contactMessageDto->toArray());
     }
 
     public function update(ContactMessage $message, array $data): bool
@@ -78,16 +70,15 @@ class ContactService
         return $this->contactMessageRepository->update($message, $data);
     }
 
-    public function markAsRead(ContactMessage $message): bool
-    {
-        return $this->contactMessageRepository->markAsRead($message);
-    }
-
     public function toggleRead(ContactMessage $message): bool
     {
-        return $this->contactMessageRepository->update($message, [
-            'is_read' => ! $message->is_read,
+        $newStatus = ! (bool) $message->is_read;
+
+        $this->contactMessageRepository->update($message, [
+            'is_read' => $newStatus,
         ]);
+
+        return $newStatus;
     }
 
     public function delete(ContactMessage $message): bool

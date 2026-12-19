@@ -7,6 +7,7 @@ namespace App\Repositories;
 use App\Models\ContractTracker;
 use App\Models\JobApplication;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class JobApplicationRepository
 {
@@ -14,6 +15,23 @@ class JobApplicationRepository
         protected JobApplication $model,
         protected ContractTrackerRepository $contractTrackerRepository
     ) {}
+
+    public function countAll(): int
+    {
+        return $this->model->newQuery()->count();
+    }
+
+    /**
+     * @return Collection<int, JobApplication>
+     */
+    public function getRecent(int $limit = 5): Collection
+    {
+        return $this->model->newQuery()
+            ->with(['job', 'city'])
+            ->latest()
+            ->take($limit)
+            ->get();
+    }
 
     public function getDataTableQuery(array $filters = []): Builder
     {

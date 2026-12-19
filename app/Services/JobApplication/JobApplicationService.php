@@ -26,9 +26,9 @@ class JobApplicationService
                 return '<span class="badge badge-light border text-primary font-monospace fs-12 px-2 py-1">'.$code.'</span>';
             })
             ->addColumn('phone_formatted', function (JobApplication $jobApplication): string {
-                $cleanedPhone = preg_replace('/[^0-9]/', '', $jobApplication->phone);
+                $cleanedPhone = whatsappNumber($jobApplication->phone);
 
-                return '<a href="https://wa.me/'.$cleanedPhone.'" target="_blank" class="fw-bold text-success font-monospace dir-ltr" title="مراسلة واتساب"><i class="fa fa-whatsapp mr-1"></i>'.htmlspecialchars($jobApplication->phone).'</a>';
+                return '<a href="https://wa.me/'.$cleanedPhone.'" target="_blank" class="fw-bold text-success font-monospace dir-ltr" title="مراسلة واتساب"><i class="fa fa-whatsapp mr-1"></i>'.e($jobApplication->phone).'</a>';
             })
             ->addColumn('age_formatted', fn (JobApplication $jobApplication): string => $jobApplication->age ? $jobApplication->age.' سنة' : '-')
             ->addColumn('job_name', fn (JobApplication $jobApplication): string => $jobApplication->job_title ?? ($jobApplication->job?->title ?? '-'))

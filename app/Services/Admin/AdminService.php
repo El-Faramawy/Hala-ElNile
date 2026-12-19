@@ -40,7 +40,7 @@ class AdminService
                     return '<span class="text-muted">—</span>';
                 }
 
-                $symbol = ($admin->salary_currency ?? 'EGP') === 'EUR' ? '€' : 'ج.م';
+                $symbol = currencySymbol($admin->salary_currency ?? 'EGP');
 
                 return '<span class="badge badge-light border text-primary font-weight-bold px-2 py-1">'.number_format($salary, 2).' '.$symbol.'</span>';
             })
@@ -83,6 +83,19 @@ class AdminService
 
             return $updated;
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function updateProfile(Admin $admin, array $data): bool
+    {
+        if (empty($data['password'])) {
+            unset($data['password']);
+        }
+        unset($data['confirm_password']);
+
+        return $this->repository->update($admin, $data);
     }
 
     public function delete(Admin $admin): bool

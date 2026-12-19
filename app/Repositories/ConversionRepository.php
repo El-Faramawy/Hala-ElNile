@@ -26,8 +26,11 @@ class ConversionRepository
         return $this->model->create($data);
     }
 
-    public function delete(Conversion $conversion): bool
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function update(Conversion $conversion, array $data): bool
     {
-        return (bool) $conversion->delete();
+        return $conversion->update($data);
     }
 }
